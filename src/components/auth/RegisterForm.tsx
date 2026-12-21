@@ -7,10 +7,11 @@ import {
   isValidPhoneNumber,
   PHONE_ERROR_MESSAGE,
 } from "../../utils/phoneValidator";
+import { handleApiError, type RegisterData } from "../../services/api";
 import toast from "react-hot-toast";
 
 interface RegisterFormProps {
-  onSuccess: () => void;
+  onSuccess: (nextStep: "create_company" | "complete") => void;
   onToggleToLogin: () => void;
 }
 
@@ -58,6 +59,16 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
     e.preventDefault();
     setLoading(true);
 
+    if (
+      formData.password.length < 8 ||
+      !/[A-Za-z]/.test(formData.password) ||
+      !/\d/.test(formData.password)
+    ) {
+      toast.error("Password must be at least 8 characters and contain a letter and a digit.");
+      setLoading(false);
+      return;
+    }
+
     if (formData.phone && !isValidPhoneNumber(formData.phone)) {
       toast.error(PHONE_ERROR_MESSAGE);
       setLoading(false);
@@ -66,7 +77,7 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
 
     try {
       // Prepare registration data
-      const registrationData: any = {
+      const registrationData: RegisterData = {
         email: formData.email,
         password: formData.password,
         firstName: formData.firstName,
@@ -84,15 +95,17 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
       const response = await authAPI.register(registrationData);
 
       if (response.success) {
-        await login(formData.email, formData.password);
+        const loginResult = await login(formData.email, formData.password);
+        if (!loginResult.success) {
+          toast.error(loginResult.message);
+          return;
+        }
         await fetchCompany();
         toast.success("Account created successfully!");
-        onSuccess();
+        onSuccess(response.nextStep);
       }
     } catch (err: any) {
-      // Global axios interceptor toasts the exact backend error payload. We only need to catch 401s manually if login part fails.
-      if (err.response?.status === 401)
-        toast.error("Could not auto-login after registration");
+      toast.error(handleApiError(err, "Could not create account."));
     } finally {
       setLoading(false);
     }
@@ -228,6 +241,9 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
             value={formData.password}
             onChange={handleChange}
             required
+            minLength={8}
+            pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}"
+            title="Use at least 8 characters, including a letter and a digit."
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white transition-all"
             placeholder="Create a password"
           />

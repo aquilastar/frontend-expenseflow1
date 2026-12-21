@@ -60,6 +60,7 @@ api.interceptors.response.use(
 export interface User {
   id: string;
   email: string;
+  emailVerified?: boolean;
   firstName: string;
   lastName: string;
   phone?: string;
@@ -85,6 +86,8 @@ export interface RegisterData {
   firstName: string;
   lastName: string;
   phone?: string;
+  registerAsAdmin?: boolean;
+  invitationToken?: string;
 }
 
 // Helper functions moved here (single export location)
@@ -114,9 +117,9 @@ export const authAPI = {
     userData: RegisterData,
   ): Promise<{
     success: boolean;
-    message: string;
     token: string;
     user: User;
+    nextStep: "create_company" | "complete";
   }> => {
     const response = await api.post("/auth/register", userData);
     return response.data;
@@ -136,10 +139,42 @@ export const authAPI = {
 
   getProfile: async (): Promise<{
     success: boolean;
-    message: string;
     user: User;
   }> => {
     const response = await api.get("/auth/profile");
+    return response.data;
+  },
+
+  forgotPassword: async (
+    email: string,
+  ): Promise<{ success: boolean; message: string }> => {
+    const response = await api.post("/auth/forgot-password", { email });
+    return response.data;
+  },
+
+  resetPassword: async (
+    token: string,
+    newPassword: string,
+  ): Promise<{ success: boolean; message?: string }> => {
+    const response = await api.post("/auth/reset-password", {
+      token,
+      newPassword,
+    });
+    return response.data;
+  },
+
+  verifyEmail: async (
+    token: string,
+  ): Promise<{ success: boolean; message?: string }> => {
+    const response = await api.post("/auth/verify-email", { token });
+    return response.data;
+  },
+
+  resendVerification: async (): Promise<{
+    success: boolean;
+    message?: string;
+  }> => {
+    const response = await api.post("/auth/resend-verification");
     return response.data;
   },
 };

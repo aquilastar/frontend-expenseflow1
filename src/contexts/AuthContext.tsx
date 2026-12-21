@@ -19,6 +19,7 @@ type AuthContextType = {
     password: string
   ) => Promise<{ success: boolean; message: string }>;
   logout: () => void;
+  replaceToken: (token: string) => void;
   refreshProfile: () => Promise<void>;
   isAuthenticated: boolean;
 };
@@ -115,6 +116,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     // window.dispatchEvent(new Event("authChange"));
   }, []);
 
+  const replaceToken = useCallback((newToken: string) => {
+    setToken(newToken);
+    localStorage.setItem("token", newToken);
+    api.defaults.headers.common["Authorization"] = `Bearer ${newToken}`;
+  }, []);
+
   // Memoized refresh profile function
   const refreshProfile = useCallback(async () => {
     if (!token) return;
@@ -202,6 +209,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         loading: loading || initLoading,
         login,
         logout,
+        replaceToken,
         refreshProfile,
         isAuthenticated,
       }}

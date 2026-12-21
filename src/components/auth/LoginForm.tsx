@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useCompany } from "../../contexts/CompanyContext";
 import toast from "react-hot-toast";
@@ -111,6 +112,15 @@ const LoginForm: React.FC<LoginFormProps> = ({
           )}
         </button>
       </form>
+
+      <div className="mt-3 text-right">
+        <Link
+          to="/reset-password"
+          className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+        >
+          Forgot your password?
+        </Link>
+      </div>
 
       <div className="mt-4 text-center">
         <p className="text-gray-600 dark:text-gray-400">

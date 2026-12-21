@@ -6,8 +6,10 @@ import { ThemeProvider, useTheme } from "./contexts/ThemeContext";
 import { CompanyProvider } from "./contexts/CompanyContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import { usePermissions } from "./hooks/userPermissions";
+import { useAuth } from "./contexts/AuthContext";
 import Navbar from "./components/layout/Navbar";
 import Sidebar from "./components/layout/Sidebar";
+import EmailVerificationBanner from "./components/auth/EmailVerificationBanner";
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -19,6 +21,8 @@ const ExpenseListPage = lazy(() => import("./pages/ExpenseListPage"));
 const CompanyUsersPage = lazy(() => import("./pages/CompanyUsersPage"));
 const AuditLogsPage = lazy(() => import("./pages/AuditLogsPage"));
 const LandingPage = lazy(() => import("./pages/LandingPage"));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
+const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
 
 
 // ========== ROUTE PROTECTION COMPONENTS ==========
@@ -44,7 +48,8 @@ const AdminRoute = ({ children }: { children: React.ReactNode }) => {
 
 // ========== MAIN APP CONTENT ==========
 function AppContent() {
-  const isLoggedIn = !!localStorage.getItem("token");
+  const { token } = useAuth();
+  const isLoggedIn = !!token;
   const { isDark } = useTheme();
 
   // Start with sidebar collapsed by default
@@ -117,9 +122,12 @@ function AppContent() {
               `}
             >
               <div className="max-w-7xl mx-auto h-full">
+                <EmailVerificationBanner />
                 <Suspense fallback={<div className="flex justify-center items-center min-h-[50vh]"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div></div>}>
                   <Routes>
                   {/* ========== PUBLIC ROUTES ========== */}
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
+                  <Route path="/verify-email" element={<VerifyEmailPage />} />
                   <Route
                     path="/"
                     element={

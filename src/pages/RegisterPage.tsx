@@ -5,7 +5,9 @@ const RegisterPage = () => {
 
   return (
     <RegisterForm
-      onSuccess={() => navigate("/dashboard")}
+      onSuccess={(nextStep) =>
+        navigate(nextStep === "create_company" ? "/companies" : "/dashboard")
+      }
       onToggleToLogin={() => navigate("/login")}
     />
   );

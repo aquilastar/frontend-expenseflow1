@@ -12,6 +12,7 @@ import {
   formatPhoneNumber,
 } from "../../utils/phoneValidator";
 import { DEFAULT_CURRENCY_DISPLAY } from "../../utils/constants";
+import { handleApiError } from "../../services/api";
 
 const UserProfile: React.FC = () => {
   const { user: authUser, refreshProfile } = useAuth();
@@ -348,6 +349,7 @@ const UserProfile: React.FC = () => {
 
 // Separate component for password change
 const ChangePasswordSection: React.FC = () => {
+  const { replaceToken } = useAuth();
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
@@ -368,8 +370,12 @@ const ChangePasswordSection: React.FC = () => {
       return;
     }
 
-    if (passwordData.newPassword.length < 6) {
-      setMessage("Password must be at least 6 characters long");
+    if (
+      passwordData.newPassword.length < 8 ||
+      !/[A-Za-z]/.test(passwordData.newPassword) ||
+      !/\d/.test(passwordData.newPassword)
+    ) {
+      setMessage("Password must be at least 8 characters and contain a letter and a digit.");
       setLoading(false);
       return;
     }
@@ -381,6 +387,7 @@ const ChangePasswordSection: React.FC = () => {
       });
 
       if (response.success) {
+        replaceToken(response.token);
         setMessage("Password changed successfully");
         setPasswordData({
           currentPassword: "",
@@ -389,8 +396,8 @@ const ChangePasswordSection: React.FC = () => {
         });
         setShowPasswordForm(false);
       }
-    } catch (error: any) {
-      setMessage(error.response?.data?.error || "Failed to change password");
+    } catch (error: unknown) {
+      setMessage(handleApiError(error, "Failed to change password"));
     } finally {
       setLoading(false);
     }
@@ -455,6 +462,9 @@ const ChangePasswordSection: React.FC = () => {
                 }))
               }
               required
+              minLength={8}
+              pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}"
+              title="Use at least 8 characters, including a letter and a digit."
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
             />
           </div>

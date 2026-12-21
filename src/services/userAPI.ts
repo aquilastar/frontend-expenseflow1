@@ -6,6 +6,7 @@ import { DEFAULT_CURRENCY_CODE } from "../utils/constants";
 export interface UserProfile {
   id: string;
   email: string;
+  emailVerified?: boolean;
   firstName: string;
   lastName: string;
   phone?: string;
@@ -50,6 +51,7 @@ export const normalizeBackendUser = (backendUser: any): UserProfile => {
   return {
     id: backendUser.id || backendUser._id,
     email: backendUser.email,
+    emailVerified: backendUser.emailVerified,
     firstName: backendUser.firstName,
     lastName: backendUser.lastName,
     phone: backendUser.phone,
@@ -116,6 +118,7 @@ export const userAPI = {
   ): Promise<{
     success: boolean;
     message: string;
+    token: string;
   }> => {
     const response = await api.put("/auth/password", passwordData);
     return response.data;
