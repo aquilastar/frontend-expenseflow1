@@ -22,7 +22,6 @@
 
     /* Path alias for shadcn */
     "ignoreDeprecations": "5.0",
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     }
