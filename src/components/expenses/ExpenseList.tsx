@@ -1,6 +1,8 @@
 // components/expenses/ExpenseList.tsx - UPDATED
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { expenseAPI, type Expense } from "../../services/expenseAPI";
+import { handleApiError } from "../../services/api";
+import axios from "axios";
 //import { useAuth } from "@/contexts/AuthContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { usePermissions } from "../../hooks/userPermissions";
@@ -196,7 +198,11 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
       await expenseAPI.deleteExpense(deleteConfirmId);
       onExpenseUpdated();
     } catch (err: any) {
-      setError("Failed to delete expense");
+      const message =
+        axios.isAxiosError(err) && err.response?.status === 409
+          ? handleApiError(err)
+          : handleApiError(err, "Failed to delete expense");
+      setError(message);
       console.error("Delete error:", err);
     } finally {
       setLoading(false);
@@ -447,9 +453,11 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
           </thead>
           <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
             {(sortedExpenses || []).map((expense, index) => {
-              const showEditButton = canEditExpense();
-              const showDeleteButton = canDeleteExpense();
-              const showActions = showEditButton || showDeleteButton;
+              const showEditButton =
+                canEditExpense() && expense.status === "pending";
+              const showDeleteButton =
+                canDeleteExpense() &&
+                (expense.status === "pending" || expense.status === "rejected");
 
               return (
                 <tr
@@ -514,6 +522,10 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
                       onReject={() => {
                         onExpenseUpdated();
                       }}
+                      onPaid={() => {
+                        onExpenseUpdated();
+                      }}
+                      onReload={onExpenseUpdated}
                       compact={true}
                     />
                   </td>
@@ -537,7 +549,7 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
                     )}
                   </td>
 
-                  {showActions && (
+                  {(canEditExpense() || canDeleteExpense()) && (
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <div className="flex justify-end space-x-2">
                         {showEditButton && (

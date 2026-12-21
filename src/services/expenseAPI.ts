@@ -1,6 +1,6 @@
 // frontend/src/services/expenseAPI.ts
 
-import api, { handleApiError } from "./api";
+import api from "./api";
 import logger from "../utils/logger";
 import { Receipt } from "./receiptAPI";
 
@@ -120,33 +120,39 @@ export const expenseAPI = {
       return response.data;
     } catch (error: unknown) {
       logger.error("Approve expense error:", error);
-      return {
-        success: false,
-        message: handleApiError(error, "Failed to approve expense"),
-      };
+      throw error;
     }
+  },
+
+  // Mark an approved expense as paid
+  markAsPaid: async (
+    id: string,
+  ): Promise<{
+    success: boolean;
+    message?: string;
+    expense?: Expense;
+  }> => {
+    const response = await api.post(`/expenses/${id}/pay`);
+    return response.data;
   },
 
   // Reject expense
   rejectExpense: async (
     id: string,
-    reason?: string,
+    reason: string,
   ): Promise<{
     success: boolean;
     message: string;
     expense?: Expense;
   }> => {
     try {
-      logger.log(`Rejecting expense: ${id}`, reason ? `Reason: ${reason}` : "");
+      logger.log(`Rejecting expense: ${id}`, `Reason: ${reason}`);
       const response = await api.post(`/expenses/${id}/reject`, { reason });
       logger.log(`Expense rejected successfully`);
       return response.data;
     } catch (error: unknown) {
       logger.error("Reject expense error:", error);
-      return {
-        success: false,
-        message: handleApiError(error, "Failed to reject expense"),
-      };
+      throw error;
     }
   },
 };

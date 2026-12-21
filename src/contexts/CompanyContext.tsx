@@ -19,6 +19,9 @@ interface Company {
   name: string;
   industry: string;
   currency: string;
+  settings?: {
+    expenseThreshold?: number | null;
+  };
   address?: string;
   phone?: string;
   website?: string;
