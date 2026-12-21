@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "../../utils/formatCurrency";
+import { parseApiError } from "../../services/api";
 import BudgetForm from "./BudgetForm";
 import ConfirmDialog from "../ui/ConfirmDialog";
 import { Shield } from "lucide-react";
@@ -39,6 +40,8 @@ const BudgetList: React.FC<BudgetListProps> = ({
     open: boolean;
     onConfirm: () => void;
   } | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   // ========== PERMISSION CHECKS ==========
   const userCanViewBudgets = canViewBudgets();
@@ -49,16 +52,22 @@ const BudgetList: React.FC<BudgetListProps> = ({
   // ========== HANDLERS ==========
 
   const handleDeleteBudget = (budgetId: string) => {
+    setDeleteError("");
     setConfirmState({
       open: true,
       onConfirm: async () => {
+        setDeleteLoading(true);
         try {
           await budgetAPI.deleteBudget(budgetId);
           onBudgetUpdated();
-        } catch (error: any) {
-          console.error("Failed to delete budget:", error);
+          setConfirmState(null);
+        } catch (error: unknown) {
+          setDeleteError(
+            parseApiError(error, "Failed to delete budget").message,
+          );
+        } finally {
+          setDeleteLoading(false);
         }
-        setConfirmState(null);
       },
     });
   };
@@ -503,10 +512,12 @@ const BudgetList: React.FC<BudgetListProps> = ({
         isOpen={confirmState?.open ?? false}
         title="Delete Budget"
         message="Are you sure you want to delete this budget? This action cannot be undone."
-        confirmLabel="Delete"
+        confirmLabel={deleteLoading ? "Deleting..." : "Delete"}
         variant="danger"
+        loading={deleteLoading}
+        error={deleteError}
         onConfirm={confirmState?.onConfirm ?? (() => {})}
-        onCancel={() => setConfirmState(null)}
+        onCancel={() => !deleteLoading && setConfirmState(null)}
       />
     </>
   );

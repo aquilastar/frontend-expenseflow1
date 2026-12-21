@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { authAPI, parseApiError } from "../services/api";
 import { FieldError } from "../components/ui/FieldError";
+import { useAuth } from "../contexts/AuthContext";
 
 const VerifyEmailPage = () => {
+  const { refreshProfile } = useAuth();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
   const startedForToken = useRef<string | null>(null);
@@ -22,21 +24,25 @@ const VerifyEmailPage = () => {
     if (startedForToken.current === token) return;
     startedForToken.current = token;
 
-    authAPI
-      .verifyEmail(token)
-      .then((response) => {
+    const verifyEmail = async () => {
+      try {
+        const response = await authAPI.verifyEmail(token);
+        await refreshProfile();
         setMessage(response.message || "Your email has been verified.");
-      })
-      .catch((requestError: unknown) => {
+      } catch (requestError: unknown) {
         const parsed = parseApiError(
           requestError,
           "Could not verify this email address.",
         );
         setError(parsed.message);
         setFieldErrors(parsed.fieldErrors);
-      })
-      .finally(() => setLoading(false));
-  }, [token]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    void verifyEmail();
+  }, [token, refreshProfile]);
 
   return (
     <section className="max-w-md mx-auto bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md border border-gray-200 dark:border-gray-700 text-center">

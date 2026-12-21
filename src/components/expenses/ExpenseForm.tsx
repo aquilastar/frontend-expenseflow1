@@ -44,7 +44,6 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
     description: "",
     date: new Date().toISOString().split("T")[0],
     vendor: "",
-    companyId: company?.id || "",
   });
 
   const [loading, setLoading] = useState(false);
@@ -58,15 +57,6 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
     receipts: Receipt[];
     index: number;
   } | null>(null);
-
-  React.useEffect(() => {
-    if (company) {
-      setFormData((prev) => ({
-        ...prev,
-        companyId: company.id,
-      }));
-    }
-  }, [company]);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -100,7 +90,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
     }
 
     // check if company is selected
-    if (!formData.companyId) {
+    if (!company) {
       setError("No company selected. Please select a company first.");
       setLoading(false);
       setUploading(false);
@@ -124,38 +114,38 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
       return;
     }
 
+    let expenseSaved = false;
     try {
       let expenseId: string;
 
       // Create or update expense
-      if (expense?.id) {
-        await expenseAPI.updateExpense(expense.id, formData);
-        expenseId = expense.id;
+      if (expense?._id) {
+        await expenseAPI.updateExpense(expense._id, formData);
+        expenseId = expense._id;
       } else {
         const result = await expenseAPI.createExpense(formData);
         expenseId = result.expense._id;
       }
+      expenseSaved = true;
 
       // Upload receipts if any
       if (files.length > 0) {
+        setUploading(true);
         await receiptAPI.uploadReceipts(expenseId, files, (progress) => {
           setUploadProgress(progress);
         });
       }
 
-      setSuccess(
-        "Expense " + (expense?.id ? "updated" : "added") + " successfully!",
-      );
+      setSuccess("Expense " + (expense ? "updated" : "added") + " successfully!");
 
       // Reset form
       setFormData({
         amount: 0,
-        category: "other",
+        category: "Other",
         department: "Other",
         description: "",
         date: new Date().toISOString().split("T")[0],
         vendor: "",
-        companyId: company?.id || "",
       });
       clearFiles();
       setUploadProgress(0);
@@ -166,6 +156,9 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
       const parsed = parseApiError(err, "Failed to save expense");
       setError(parsed.message);
       setFieldErrors(parsed.fieldErrors);
+      if (files.length > 0 && expenseSaved && !expense) {
+        onExpenseAdded();
+      }
     } finally {
       setLoading(false);
       setUploading(false);
@@ -511,19 +504,21 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                   receipts={expense.receipts}
                   onView={(index) =>
                     setViewingReceipt({
-                      expenseId: expense.id,
+                      expenseId: expense._id,
                       receipts: expense.receipts || [],
                       index,
                     })
                   }
                   onDelete={async (receiptId) => {
-                    if (!expense.id) return;
+                    if (!expense._id) return;
                     const result = await receiptAPI.deleteReceipt(
-                      expense.id,
+                      expense._id,
                       receiptId,
                     );
                     if (result.success) {
                       onExpenseAdded?.();
+                    } else {
+                      throw new Error("Could not delete this receipt.");
                     }
                   }}
                   canDelete={true}
@@ -533,7 +528,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
           </div>
 
           {/* Approval Status Section (only if expense exists) */}
-          {expense?.id && (
+          {expense?._id && (
             <div className="col-span-2 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600">
               <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">
                 Approval Status
@@ -603,7 +598,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                 <Loader2 className="w-4 h-4 animate-spin mr-2" />
                 Saving...
               </>
-            ) : expense?.id ? (
+            ) : expense?._id ? (
               "Update Expense"
             ) : (
               "Create Expense"

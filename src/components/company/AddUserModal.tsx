@@ -66,17 +66,9 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
       setFieldErrors({});
       setSuccessMessage("");
 
-      console.log("📨 Inviting user to company:", {
-        companyId,
-        userData: formData,
-        currentUser: user?.id,
-      });
-
       const response = await companyUsersAPI.inviteUser(companyId, {
         email: formData.email.trim(),
       });
-
-      console.log("✅ Invite response:", response);
 
       if (response.success) {
         setSuccessMessage(`Invitation sent successfully to ${formData.email}`);

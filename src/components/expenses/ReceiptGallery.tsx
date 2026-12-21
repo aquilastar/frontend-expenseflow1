@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FileText, Trash2, Eye } from 'lucide-react';
 import { Receipt } from '../../services/receiptAPI';
 import ConfirmDialog from '../ui/ConfirmDialog';
+import { handleApiError } from '../../services/api';
 
 interface ReceiptGalleryProps {
   receipts: Receipt[];
@@ -19,11 +20,21 @@ export const ReceiptGallery: React.FC<ReceiptGalleryProps> = ({
   loading = false
 }) => {
   const [deleteConfirm, setDeleteConfirm] = useState<{id: string, name: string} | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const confirmDelete = async () => {
     if (!onDelete || !deleteConfirm) return;
-    await onDelete(deleteConfirm.id);
-    setDeleteConfirm(null);
+    setDeleteLoading(true);
+    setDeleteError('');
+    try {
+      await onDelete(deleteConfirm.id);
+      setDeleteConfirm(null);
+    } catch (error) {
+      setDeleteError(handleApiError(error, 'Could not delete this receipt.'));
+    } finally {
+      setDeleteLoading(false);
+    }
   };
 
   // Empty state
@@ -75,7 +86,10 @@ export const ReceiptGallery: React.FC<ReceiptGalleryProps> = ({
             </button>
             {canDelete && onDelete && (
               <button
-                onClick={() => setDeleteConfirm({id: receipt._id, name: receipt.fileName})}
+                onClick={() => {
+                  setDeleteError('');
+                  setDeleteConfirm({id: receipt._id, name: receipt.fileName});
+                }}
                 className="p-2 bg-white rounded-full hover:bg-red-100"
                 title="Delete"
               >
@@ -100,11 +114,13 @@ export const ReceiptGallery: React.FC<ReceiptGalleryProps> = ({
         isOpen={!!deleteConfirm}
         title="Delete Receipt"
         message={`Are you sure you want to delete ${deleteConfirm?.name}? This action cannot be undone.`}
-        confirmLabel="Delete"
+        confirmLabel={deleteLoading ? "Deleting..." : "Delete"}
         cancelLabel="Cancel"
         variant="danger"
+        loading={deleteLoading}
+        error={deleteError}
         onConfirm={confirmDelete}
-        onCancel={() => setDeleteConfirm(null)}
+        onCancel={() => !deleteLoading && setDeleteConfirm(null)}
       />
     </div>
   );

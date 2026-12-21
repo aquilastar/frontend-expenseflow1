@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { userAPI, type UserProfile } from "../../services/userAPI";
 import { useAuth } from "../../contexts/AuthContext";
 import { formatPhoneNumber } from "../../utils/phoneValidator";
+import { parseApiError } from "../../services/api";
 
 const Profile: React.FC = () => {
   const { user: authUser } = useAuth();
@@ -24,8 +25,8 @@ const Profile: React.FC = () => {
       if (response.success) {
         setUser(response.user);
       }
-    } catch (err: any) {
-      setError(err.response?.data?.error || "Failed to load profile");
+    } catch (err: unknown) {
+      setError(parseApiError(err, "Failed to load profile").message);
     } finally {
       setLoading(false);
     }

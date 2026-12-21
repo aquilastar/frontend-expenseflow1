@@ -512,7 +512,7 @@ export const EnhancedDashboard: React.FC<EnhancedDashboardProps> = ({
 
                     return (
                       <tr
-                        key={`recent-expense-${expense.id}`}
+                        key={`recent-expense-${expense._id}`}
                         className="border-b hover:bg-muted/50"
                       >
                         <td

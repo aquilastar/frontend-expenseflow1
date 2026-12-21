@@ -42,7 +42,7 @@ const BudgetPage: React.FC = () => {
   const canCreateBudgets = canManageBudgets();
 
   // Keep direct checks for debugging/fallback
-  const userRole = user?.globalRole || user?.role || "member";
+  const userRole = user?.globalRole || user?.role || "unknown";
 
   const fetchBudgets = useCallback(async () => {
     if (!company) {
@@ -146,13 +146,9 @@ const BudgetPage: React.FC = () => {
                     Required Roles
                   </span>
                   <span className="font-medium text-blue-600 dark:text-blue-400 text-sm text-right">
-                    company_owner
+                    admin
                     <br />
-                    company_admin
-                    <br />
-                    super_admin
-                    <br />
-                    member
+                    manager
                   </span>
                 </div>
               </div>
@@ -247,13 +243,9 @@ const BudgetPage: React.FC = () => {
           <div className="flex flex-wrap gap-2 mt-2">
             <div
               className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium ${
-                userRole.toLowerCase() === "super_admin"
-                  ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white"
-                  : userRole.toLowerCase() === "company_owner"
-                    ? "bg-gradient-to-r from-blue-500 to-cyan-500 text-white"
-                    : userRole.toLowerCase() === "company_admin"
-                      ? "bg-gradient-to-r from-green-500 to-emerald-500 text-white"
-                      : "bg-gradient-to-r from-gray-500 to-gray-600 text-white"
+                userRole.toLowerCase() === "admin"
+                  ? "bg-gradient-to-r from-blue-500 to-cyan-500 text-white"
+                  : "bg-gradient-to-r from-green-500 to-emerald-500 text-white"
               }`}
             >
               <Shield className="h-3 w-3" />

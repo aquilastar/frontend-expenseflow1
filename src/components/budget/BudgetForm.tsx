@@ -103,7 +103,7 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
     } else if (company) {
       // Reset form for new budget
       setFormData({
-        category: "other",
+        category: "Other",
         amount: 0,
         period: "monthly",
         name: "",

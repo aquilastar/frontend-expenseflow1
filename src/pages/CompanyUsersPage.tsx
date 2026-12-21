@@ -8,6 +8,7 @@ import { useCompany } from "../contexts/CompanyContext";
 import InviteUserModal from "../components/invitations/InviteUserModal";
 import InvitationList from "../components/invitations/InvitationList";
 import CompanyUsersList from "../components/company/CompanyUsersList";
+import { parseApiError } from "../services/api";
 
 interface CompanyUser {
   id: string;
@@ -104,11 +105,8 @@ const CompanyUsersPage: React.FC = () => {
       } else {
         setError(response.message || "Failed to fetch users");
       }
-    } catch (err: any) {
-      console.error("❌ Error fetching users:", err);
-      setError(
-        err.response?.data?.error || err.message || "Failed to load users",
-      );
+    } catch (err: unknown) {
+      setError(parseApiError(err, "Failed to load users").message);
     } finally {
       setLoading(false);
     }

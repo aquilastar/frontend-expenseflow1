@@ -9,6 +9,7 @@ import React, {
 import { authAPI, parseApiError } from "../services/api";
 import api from "../services/api";
 import { UserProfile, normalizeBackendUser } from "../services/userAPI";
+import toast from "react-hot-toast";
 
 type AuthContextType = {
   token: string | null;
@@ -22,7 +23,7 @@ type AuthContextType = {
     message: string;
     fieldErrors?: Record<string, string>;
   }>;
-  logout: () => void;
+  logout: (revokeServer?: boolean) => void;
   replaceToken: (token: string) => void;
   refreshProfile: () => Promise<void>;
   isAuthenticated: boolean;
@@ -79,18 +80,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         // Update authentication state
         setIsAuthenticated(true);
 
-        console.log("✅ Login successful:", {
-          email: normalizedUser.email,
-          role: normalizedUser.role,
-          companyId: normalizedUser.companyId,
-        });
-
         return { success: true, message: "Login successful" };
       } else {
         throw new Error(res.message || "Login failed");
       }
     } catch (error: unknown) {
-      console.error("❌ Login error:", error);
       const parsed = parseApiError(error, "Login failed");
       return {
         success: false,
@@ -103,7 +97,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   // Memoized logout function
-  const logout = useCallback(() => {
+  const logout = useCallback((revokeServer = true) => {
+    const storedToken = localStorage.getItem("token");
+    if (revokeServer && storedToken) {
+      void authAPI.logout(storedToken).catch((error: unknown) => {
+        const parsed = parseApiError(
+          error,
+          "Could not end all sessions on the server.",
+        );
+        if (!parsed.status) toast.error(parsed.message);
+      });
+    }
+
     // Clear state
     setToken(null);
     setUser(null);
@@ -116,10 +121,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     // Remove axios header
     delete api.defaults.headers.common["Authorization"];
 
-    console.log("✅ Logout successful");
-
-    // Dispatch event for other components
-    // window.dispatchEvent(new Event("authChange"));
+    if (storedToken) {
+      window.dispatchEvent(new Event("authChange"));
+    }
   }, []);
 
   const replaceToken = useCallback((newToken: string) => {
@@ -143,13 +147,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         localStorage.setItem("user", JSON.stringify(normalizedUser));
         setIsAuthenticated(true);
 
-        console.log("✅ Profile refreshed:", {
-          email: normalizedUser.email,
-          role: normalizedUser.role,
-        });
       }
     } catch (error: any) {
-      console.error("❌ Refresh profile error:", error);
       // If token is invalid, logout
       if (error.response?.status === 401) {
         logout();

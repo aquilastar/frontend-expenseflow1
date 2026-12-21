@@ -33,6 +33,10 @@ const InvitationList: React.FC<InvitationListProps> = ({
   const [actionErrors, setActionErrors] = useState<
     Record<string, { message: string; fieldErrors: Record<string, string> }>
   >({});
+  const [actionLoading, setActionLoading] = useState<{
+    invitationId: string;
+    action: "resend" | "revoke";
+  } | null>(null);
 
   useEffect(() => {
     if (isAdmin()) {
@@ -48,7 +52,7 @@ const InvitationList: React.FC<InvitationListProps> = ({
       if (data.success) {
         setInvitations(data.invitations);
       } else {
-        setError(data.error || "Failed to load invitations");
+        setError(parseApiError(data, "Failed to load invitations").message);
       }
     } catch (error) {
       console.error("Failed to fetch invitations:", error);
@@ -59,6 +63,7 @@ const InvitationList: React.FC<InvitationListProps> = ({
   };
 
   const handleResend = async (invitationId: string) => {
+    setActionLoading({ invitationId, action: "resend" });
     try {
       const response = await api.post(`/invitations/resend/${invitationId}`);
       const data = response.data;
@@ -68,12 +73,16 @@ const InvitationList: React.FC<InvitationListProps> = ({
           delete next[invitationId];
           return next;
         });
-        fetchInvitations(); // Refresh list
+        await fetchInvitations();
       } else {
+        const message = parseApiError(
+          data,
+          "Failed to resend invitation",
+        ).message;
         setActionErrors((previous) => ({
           ...previous,
           [invitationId]: {
-            message: data.error || "Failed to resend invitation",
+            message,
             fieldErrors: {},
           },
         }));
@@ -87,22 +96,29 @@ const InvitationList: React.FC<InvitationListProps> = ({
           fieldErrors: parsed.fieldErrors,
         },
       }));
+    } finally {
+      setActionLoading(null);
     }
   };
 
   const handleRevoke = async (invitationId: string) => {
     if (!confirm("Are you sure you want to revoke this invitation?")) return;
 
+    setActionLoading({ invitationId, action: "revoke" });
     try {
       const response = await api.post(`/invitations/revoke/${invitationId}`);
       const data = response.data;
       if (data.success) {
-        fetchInvitations(); // Refresh list
+        await fetchInvitations();
       } else {
+        const message = parseApiError(
+          data,
+          "Failed to revoke invitation",
+        ).message;
         setActionErrors((previous) => ({
           ...previous,
           [invitationId]: {
-            message: data.error || "Failed to revoke invitation",
+            message,
             fieldErrors: {},
           },
         }));
@@ -116,6 +132,8 @@ const InvitationList: React.FC<InvitationListProps> = ({
           fieldErrors: parsed.fieldErrors,
         },
       }));
+    } finally {
+      setActionLoading(null);
     }
   };
 
@@ -326,17 +344,25 @@ const InvitationList: React.FC<InvitationListProps> = ({
                       <div className="flex space-x-2">
                         <button
                           onClick={() => handleResend(invitation._id)}
+                          disabled={actionLoading?.invitationId === invitation._id}
                           className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300"
                           title="Resend invitation"
                         >
-                          Resend
+                          {actionLoading?.invitationId === invitation._id &&
+                          actionLoading.action === "resend"
+                            ? "Sending..."
+                            : "Resend"}
                         </button>
                         <button
                           onClick={() => handleRevoke(invitation._id)}
+                          disabled={actionLoading?.invitationId === invitation._id}
                           className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300"
                           title="Revoke invitation"
                         >
-                          Revoke
+                          {actionLoading?.invitationId === invitation._id &&
+                          actionLoading.action === "revoke"
+                            ? "Revoking..."
+                            : "Revoke"}
                         </button>
                       </div>
                     )}
@@ -348,9 +374,12 @@ const InvitationList: React.FC<InvitationListProps> = ({
                     {invitation.status === "expired" && (
                       <button
                         onClick={() => handleResend(invitation._id)}
+                        disabled={actionLoading?.invitationId === invitation._id}
                         className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300"
                       >
-                        Resend
+                        {actionLoading?.invitationId === invitation._id
+                          ? "Sending..."
+                          : "Resend"}
                       </button>
                     )}
                     {actionErrors[invitation._id] && (

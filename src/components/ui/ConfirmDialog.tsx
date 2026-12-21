@@ -8,6 +8,8 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: "danger" | "default";
+  loading?: boolean;
+  error?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -19,6 +21,8 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
   variant = "default",
+  loading = false,
+  error,
   onConfirm,
   onCancel,
 }) => {
@@ -47,9 +51,14 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div className="bg-card text-foreground border border-border rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
           <h2 className="text-lg font-semibold mb-2">{title}</h2>
-          <p className="text-sm text-muted-foreground mb-6">{message}</p>
+          <p className="text-sm text-muted-foreground mb-4">{message}</p>
+          {error && (
+            <p className="mb-4 text-sm text-red-600" role="alert">
+              {error}
+            </p>
+          )}
           <div className="flex gap-3 justify-end">
-            <Button variant="outline" onClick={onCancel}>
+            <Button variant="outline" onClick={onCancel} disabled={loading}>
               {cancelLabel}
             </Button>
             <Button
@@ -59,6 +68,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                   : ""
               }
               onClick={onConfirm}
+              disabled={loading}
             >
               {confirmLabel}
             </Button>

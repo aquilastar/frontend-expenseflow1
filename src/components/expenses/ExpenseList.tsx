@@ -2,8 +2,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { expenseAPI, type Expense } from "../../services/expenseAPI";
 import { handleApiError } from "../../services/api";
-import axios from "axios";
-//import { useAuth } from "@/contexts/AuthContext";
 import { useCompany } from "@/contexts/CompanyContext";
 import { usePermissions } from "../../hooks/userPermissions";
 import EditExpenseForm from "./EditExpenseForm";
@@ -37,18 +35,6 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
   expenses,
   onExpenseUpdated,
 }) => {
-  // Debug: Check if keys are unique
-  React.useEffect(() => {
-    if (expenses.length > 0) {
-      const ids = expenses.map((e) => e.id);
-      const uniqueIds = new Set(ids);
-      if (ids.length !== uniqueIds.size) {
-        console.warn("⚠️ ExpenseList: Duplicate expense IDs found!");
-      }
-      // Log first expense to see what fields are available
-    }
-  }, [expenses]);
-
   // const { user } = useAuth();
   const { company: _company } = useCompany();
   const { canManageExpenses, isAdmin } = usePermissions();
@@ -194,20 +180,17 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
   const handleDeleteExpense = async () => {
     if (!deleteConfirmId) return;
 
+    setError("");
     try {
       setLoading(true);
       await expenseAPI.deleteExpense(deleteConfirmId);
       onExpenseUpdated();
+      setDeleteConfirmId(null);
     } catch (err: any) {
-      const message =
-        axios.isAxiosError(err) && err.response?.status === 409
-          ? handleApiError(err)
-          : handleApiError(err, "Failed to delete expense");
+      const message = handleApiError(err, "Failed to delete expense");
       setError(message);
-      console.error("Delete error:", err);
     } finally {
       setLoading(false);
-      setDeleteConfirmId(null);
     }
   };
 
@@ -317,7 +300,7 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
       {/* Edit Form */}
       {editingExpense && (
         <EditExpenseForm
-          key={`edit-form-${editingExpense.id}`}
+          key={`edit-form-${editingExpense._id}`}
           expense={editingExpense}
           onSave={handleSaveEdit}
           onCancel={handleCancelEdit}
@@ -462,7 +445,7 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
 
               return (
                 <tr
-                  key={`expense-row-${expense.id || index}`}
+                  key={`expense-row-${expense._id || index}`}
                   className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -513,7 +496,7 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
 
                   <td className="px-6 py-4 whitespace-nowrap">
                     <ExpenseApprovalActions
-                      expenseId={expense.id}
+                      expenseId={expense._id}
                       currentStatus={expense.status || "pending"}
                       amount={expense.amount}
                       description={expense.description}
@@ -528,6 +511,7 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
                       }}
                       onReload={onExpenseUpdated}
                       compact={true}
+                      showConfirmation={true}
                     />
                   </td>
 
@@ -536,7 +520,7 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
                       <button
                         onClick={() =>
                           setViewingReceipt({
-                            expenseId: expense.id,
+                            expenseId: expense._id,
                             receipts: expense.receipts || [],
                             index: 0,
                           })
@@ -556,7 +540,7 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
                       <div className="flex justify-end space-x-2">
                         {showEditButton && (
                           <button
-                            key={`edit-btn-${expense.id}`}
+                            key={`edit-btn-${expense._id}`}
                             onClick={() => handleEditExpense(expense)}
                             className="text-blue-600 hover:text-blue-800 transition-colors px-2 py-1"
                           >
@@ -565,8 +549,11 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
                         )}
                         {showDeleteButton && (
                           <button
-                            key={`delete-btn-${expense.id}`}
-                            onClick={() => setDeleteConfirmId(expense.id)}
+                            key={`delete-btn-${expense._id}`}
+                            onClick={() => {
+                              setError("");
+                              setDeleteConfirmId(expense._id);
+                            }}
                             className="text-red-600 hover:text-red-800 transition-colors px-2 py-1"
                             disabled={loading}
                           >
@@ -601,6 +588,8 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
         confirmLabel={loading ? "Deleting..." : "Delete"}
         cancelLabel="Cancel"
         variant="danger"
+        loading={loading}
+        error={error}
         onConfirm={handleDeleteExpense}
         onCancel={() => !loading && setDeleteConfirmId(null)}
       />

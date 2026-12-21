@@ -1,5 +1,5 @@
 // services/companyUsersAPI.ts - UPGRADED VERSION
-import api from "./api";
+import api, { parseApiError } from "./api";
 import logger from "../utils/logger";
 
 export interface CompanyUser {
@@ -43,12 +43,10 @@ export const companyUsersAPI = {
   // Get all users for a company
   getCompanyUsers: async (companyId: string): Promise<CompanyUsersResponse> => {
     try {
-      logger.log(`Fetching users for company: ${companyId}`);
       const response = await api.get(`/companies/${companyId}/users`);
       const data = response.data;
 
       if (data.success) {
-        logger.log(`Found ${data.users?.length || 0} users for company`);
         return {
           success: true,
           message: data.message || "Users retrieved successfully",
@@ -61,15 +59,13 @@ export const companyUsersAPI = {
       throw new Error(data.error || "Failed to fetch company users");
     } catch (error: any) {
       logger.error("Failed to fetch company users:", error);
+      const message = parseApiError(error, "Failed to fetch company users").message;
       return {
         success: false,
-        message:
-          error.response?.data?.error ||
-          error.message ||
-          "Failed to fetch company users",
+        message,
         users: [],
         company: { id: companyId, name: "", industry: "" },
-        error: error.response?.data?.error || error.message,
+        error: message,
       };
     }
   },
@@ -90,7 +86,7 @@ export const companyUsersAPI = {
     const data = response.data;
     return {
       success: data.success,
-      message: data.message || "Invitation sent",
+      message: parseApiError(data, "Failed to send invitation").message,
       user: data.user,
     };
   },
@@ -108,11 +104,6 @@ export const companyUsersAPI = {
     error?: string;
   }> => {
     try {
-      console.log(
-        `✏️ Updating user ${userId} in company ${companyId}:`,
-        updateData,
-      );
-
       const response = await api.put(
         `/company-users/${companyId}/users/${userId}`,
         updateData,
@@ -120,7 +111,6 @@ export const companyUsersAPI = {
       const data = response.data;
 
       if (data.success) {
-        console.log(`✅ User updated successfully: ${userId}`);
         return {
           success: true,
           message: data.message || "User updated successfully",
@@ -132,15 +122,7 @@ export const companyUsersAPI = {
     } catch (error: any) {
       console.error("❌ Failed to update user:", error);
 
-      let errorMessage =
-        error.response?.data?.error || error.message || "Failed to update user";
-
-      if (error.response?.status === 403) {
-        errorMessage =
-          "You don't have permission to update users in this company";
-      } else if (error.response?.status === 404) {
-        errorMessage = "User not found in this company";
-      }
+      const errorMessage = parseApiError(error, "Failed to update user").message;
 
       return {
         success: false,
@@ -152,7 +134,7 @@ export const companyUsersAPI = {
 
   // Remove user from company
   removeUser: async (
-    companyId: string,
+    _companyId: string,
     userId: string,
   ): Promise<{
     success: boolean;
@@ -160,13 +142,10 @@ export const companyUsersAPI = {
     error?: string;
   }> => {
     try {
-      console.log(`🗑️ Removing user ${userId} from company ${companyId}`);
-
       const response = await api.delete(`/invitations/managers/${userId}`);
       const data = response.data;
 
       if (data.success) {
-        console.log(`✅ User removed successfully: ${userId}`);
         return {
           success: true,
           message: data.message || "User removed successfully",
@@ -177,15 +156,7 @@ export const companyUsersAPI = {
     } catch (error: any) {
       console.error("❌ Failed to remove user:", error);
 
-      let errorMessage =
-        error.response?.data?.error || error.message || "Failed to remove user";
-
-      if (error.response?.status === 403) {
-        errorMessage =
-          "You don't have permission to remove users from this company";
-      } else if (error.response?.status === 404) {
-        errorMessage = "User not found in this company";
-      }
+      const errorMessage = parseApiError(error, "Failed to remove user").message;
 
       return {
         success: false,
@@ -201,17 +172,12 @@ export const companyUsersAPI = {
     searchTerm: string,
   ): Promise<CompanyUsersResponse> => {
     try {
-      console.log(
-        `🔍 Searching users in company ${companyId}: "${searchTerm}"`,
-      );
-
       const response = await api.get(`/company-users/${companyId}/search`, {
         params: { q: searchTerm },
       });
       const data = response.data;
 
       if (data.success) {
-        console.log(`✅ Found ${data.users?.length || 0} matching users`);
         return {
           success: true,
           message: data.message || "Search completed",
@@ -224,13 +190,13 @@ export const companyUsersAPI = {
       throw new Error(data.error || "Search failed");
     } catch (error: any) {
       console.error("❌ Search failed:", error);
+      const message = parseApiError(error, "Search failed").message;
       return {
         success: false,
-        message:
-          error.response?.data?.error || error.message || "Search failed",
+        message,
         users: [],
         company: { id: companyId, name: "", industry: "" },
-        error: error.response?.data?.error || error.message,
+        error: message,
       };
     }
   },
@@ -246,10 +212,6 @@ export const companyUsersAPI = {
     error?: string;
   }> => {
     try {
-      console.log(
-        `👤 Getting details for user ${userId} in company ${companyId}`,
-      );
-
       const response = await api.get(
         `/company-users/${companyId}/users/${userId}`,
       );
@@ -267,13 +229,11 @@ export const companyUsersAPI = {
     } catch (error: any) {
       console.error("❌ Failed to get user details:", error);
 
+      const message = parseApiError(error, "Failed to get user details").message;
       return {
         success: false,
-        message:
-          error.response?.data?.error ||
-          error.message ||
-          "Failed to get user details",
-        error: error.response?.data?.error || error.message,
+        message,
+        error: message,
       };
     }
   },

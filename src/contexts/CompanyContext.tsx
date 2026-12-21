@@ -134,19 +134,15 @@ export const CompanyProvider: React.FC<CompanyProviderProps> = ({
     setError(null);
 
     try {
-      console.log("🔍 Fetching company...");
-
       const response = await api.get("/companies");
 
       if (response.data.success) {
         const companyData = response.data.company;
 
         if (companyData) {
-          console.log("✅ Company found:", companyData.name);
           setCompany(companyData);
           return companyData;
         } else {
-          console.log("⚠️ No company assigned to user");
           setCompany(null);
           return null;
         }
@@ -154,18 +150,11 @@ export const CompanyProvider: React.FC<CompanyProviderProps> = ({
         throw new Error(response.data.error || "Failed to fetch company");
       }
     } catch (err: any) {
-      console.error("❌ CompanyContext: Fetch company error:", err);
-
-      // Handle specific error cases — set error ONCE, do not retry
-      if (err.response?.status === 401) {
-        setError("Authentication required. Please log in again.");
-      } else if (err.response?.status === 403) {
-        setError("Access denied to company");
-      } else if (err.code === "ERR_NETWORK" || err.code === "ERR_CONNECTION_REFUSED") {
-        setError("Server is unreachable. Please check your connection.");
-      } else {
-        setError(err.message || "Failed to load company");
-      }
+      const fallback =
+        err.code === "ERR_NETWORK" || err.code === "ERR_CONNECTION_REFUSED"
+          ? "Server is unreachable. Please check your connection."
+          : "Failed to load company";
+      setError(parseApiError(err, fallback).message);
 
       setCompany(null);
       return null;
@@ -188,16 +177,9 @@ export const CompanyProvider: React.FC<CompanyProviderProps> = ({
       setError(null);
 
       try {
-        console.log("🏢 Creating new company:", companyData.name);
-
         const response = await api.post("/companies", companyData);
 
         if (response.data.success) {
-          console.log(
-            "✅ Company created successfully:",
-            response.data.company,
-          );
-
           // Set as current company
           setCompany(response.data.company);
 
@@ -206,7 +188,6 @@ export const CompanyProvider: React.FC<CompanyProviderProps> = ({
           throw new Error(response.data.error || "Failed to create company");
         }
       } catch (err: any) {
-        console.error("❌ Create company error:", err);
         const parsed = parseApiError(err, "Failed to create company");
         const errorMsg = parsed.message;
         setError(errorMsg);
@@ -240,14 +221,10 @@ export const CompanyProvider: React.FC<CompanyProviderProps> = ({
       setError(null);
 
       try {
-        console.log("🔄 Updating company:", company.id || company._id);
-
         const companyId = company.id || company._id;
         const response = await api.put(`/companies/${companyId}`, companyData);
 
         if (response.data.success) {
-          console.log("✅ Company updated successfully");
-
           setCompany(response.data.company);
 
           return { success: true, company: response.data.company };
@@ -255,7 +232,6 @@ export const CompanyProvider: React.FC<CompanyProviderProps> = ({
           throw new Error(response.data.error || "Failed to update company");
         }
       } catch (err: any) {
-        console.error("❌ Update company error:", err);
         const parsed = parseApiError(err, "Failed to update company");
         const errorMsg = parsed.message;
         setError(errorMsg);
@@ -284,14 +260,10 @@ export const CompanyProvider: React.FC<CompanyProviderProps> = ({
     setError(null);
 
     try {
-      console.log("🗑️ Deleting company:", company.id || company._id);
-
       const companyId = company.id || company._id;
       const response = await api.delete(`/companies/${companyId}`);
 
       if (response.data.success) {
-        console.log("✅ Company deleted successfully");
-
         setCompany(null);
 
         return { success: true };
@@ -299,9 +271,7 @@ export const CompanyProvider: React.FC<CompanyProviderProps> = ({
         throw new Error(response.data.error || "Failed to delete company");
       }
     } catch (err: any) {
-      console.error("❌ Delete company error:", err);
-      const errorMsg =
-        err.response?.data?.error || err.message || "Failed to delete company";
+      const errorMsg = parseApiError(err, "Failed to delete company").message;
       setError(errorMsg);
       return { success: false, error: errorMsg };
     } finally {
@@ -324,12 +294,9 @@ export const CompanyProvider: React.FC<CompanyProviderProps> = ({
 
     try {
       const companyId = company.id || company._id;
-      console.log("👥 Fetching users for company:", companyId);
-
       const response = await api.get(`/companies/${companyId}/users`);
 
       if (response.data.success) {
-        console.log(`✅ Fetched ${response.data.users?.length || 0} users`);
         return {
           success: true,
           users: response.data.users || [],
@@ -338,11 +305,10 @@ export const CompanyProvider: React.FC<CompanyProviderProps> = ({
         throw new Error(response.data.error || "Failed to fetch company users");
       }
     } catch (err: any) {
-      console.error("❌ Get company users error:", err);
-      const errorMsg =
-        err.response?.data?.error ||
-        err.message ||
-        "Failed to fetch company users";
+      const errorMsg = parseApiError(
+        err,
+        "Failed to fetch company users",
+      ).message;
       setError(errorMsg);
       return {
         success: false,
@@ -357,10 +323,8 @@ export const CompanyProvider: React.FC<CompanyProviderProps> = ({
   useEffect(() => {
     const token = localStorage.getItem("token");
     if (token) {
-      console.log("🔄 CompanyContext: Initializing with token");
       fetchCompany();
     } else {
-      console.log("⚠️ CompanyContext: No token found, skipping initialization");
       setCompany(null);
     }
   }, []); // stable — fetchCompany is already memoized with []
@@ -370,12 +334,10 @@ export const CompanyProvider: React.FC<CompanyProviderProps> = ({
     const handleAuthChange = () => {
       const token = localStorage.getItem("token");
       if (token) {
-        console.log("🔄 CompanyContext: Auth changed, refreshing company");
         // Reset guard so a new login can fetch
         hasFetchedRef.current = false;
         fetchCompany();
       } else {
-        console.log("⚠️ CompanyContext: Auth cleared, resetting company");
         hasFetchedRef.current = false;
         setCompany(null);
         setError(null);

@@ -33,7 +33,6 @@ export const EXPENSE_CATEGORIES = [
   "Advertising",
   "Legal",
   "Taxes",
-  "Transportation",
   "Other",
 ] as const;
 

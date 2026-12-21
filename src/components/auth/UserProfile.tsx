@@ -23,6 +23,7 @@ const UserProfile: React.FC = () => {
   const [formData, setFormData] = useState<UpdateProfileData>({});
   const [message, setMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (authUser) {
@@ -48,9 +49,12 @@ const UserProfile: React.FC = () => {
   };
 
   const handleSave = async () => {
+    setSaving(true);
+    setMessage("");
     if (formData.phone && !isValidPhoneNumber(formData.phone)) {
       setMessage(PHONE_ERROR_MESSAGE);
       setFieldErrors({ phone: PHONE_ERROR_MESSAGE });
+      setSaving(false);
       return;
     }
 
@@ -71,6 +75,8 @@ const UserProfile: React.FC = () => {
       const parsed = parseApiError(error, "Failed to update profile");
       setMessage(parsed.message);
       setFieldErrors(parsed.fieldErrors);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -356,9 +362,10 @@ const UserProfile: React.FC = () => {
             </button>
             <button
               onClick={handleSave}
+              disabled={saving}
               className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium transition-all shadow-md hover:shadow-lg"
             >
-              ✅ Save Changes
+              {saving ? "Saving..." : "✅ Save Changes"}
             </button>
           </div>
         )}

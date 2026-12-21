@@ -68,7 +68,7 @@ const ResetPasswordPage = () => {
     setLoading(true);
     try {
       await authAPI.resetPassword(token, newPassword);
-      logout();
+      logout(false);
       toast.success("Password reset. Please sign in with your new password.");
       navigate("/login", { replace: true });
     } catch (requestError) {

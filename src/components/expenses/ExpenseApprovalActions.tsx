@@ -5,6 +5,7 @@ import { usePermissions } from "../../hooks/userPermissions";
 import { expenseAPI } from "../../services/expenseAPI";
 import { parseApiError } from "../../services/api";
 import { useCompany } from "../../contexts/CompanyContext";
+import { formatCurrency } from "../../utils/formatCurrency";
 import ExpenseStatusBadge from "./ExpenseStatusBadge";
 
 interface ExpenseApprovalActionsProps {
@@ -170,7 +171,6 @@ const ExpenseApprovalActions: React.FC<ExpenseApprovalActionsProps> = ({
       const response = await expenseAPI.approveExpense(expenseId);
 
       if (response.success) {
-        console.log("✅ Expense approved successfully");
         setShowConfirmDialog(false);
         setActionType(null);
         onApprove?.();
@@ -214,7 +214,6 @@ const ExpenseApprovalActions: React.FC<ExpenseApprovalActionsProps> = ({
       );
 
       if (response.success) {
-        console.log("✅ Expense rejected successfully");
         setShowConfirmDialog(false);
         setActionType(null);
         setRejectReason("");
@@ -255,7 +254,7 @@ const ExpenseApprovalActions: React.FC<ExpenseApprovalActionsProps> = ({
               <div>
                 <p className="text-xs text-muted-foreground">Amount</p>
                 <p className="text-sm font-semibold text-foreground">
-                  ${amount.toFixed(2)}
+                  {formatCurrency(amount, company?.currency)}
                 </p>
               </div>
               <div>

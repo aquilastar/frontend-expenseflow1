@@ -142,6 +142,12 @@ export const hasRole = (role: string): boolean => {
 };
 
 export const authAPI = {
+  logout: async (token: string): Promise<void> => {
+    await api.post("/auth/logout", undefined, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
   register: async (
     userData: RegisterData,
   ): Promise<{
@@ -233,6 +239,8 @@ export const parseApiError = (
     responseData = axiosError.response?.data;
     axiosMessage = axiosError.message;
     status = axiosError.response?.status;
+  } else if (error && typeof error === "object") {
+    responseData = error;
   }
 
   const fieldErrors: Record<string, string> = {};

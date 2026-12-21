@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import AddUserModal from "./AddUserModal";
 import { formatPhoneNumber } from "../../utils/phoneValidator";
+import { parseApiError } from "../../services/api";
 
 interface CompanyUsersListProps {
   users?: CompanyUser[];
@@ -73,21 +74,16 @@ const CompanyUsersList: React.FC<CompanyUsersListProps> = ({
     try {
       setLoading(true);
       setError("");
-      console.log(`📡 Fetching users for company: ${companyIdToUse}`);
-
       const response = await companyUsersAPI.getCompanyUsers(companyIdToUse);
-      console.log("📦 API Response:", response);
 
       if (response.success) {
         setUsers(response.users);
         setCompanyInfo(response.company);
-        console.log(`✅ Found ${response.users.length} users`);
       } else {
         setError(response.message || "Failed to load company users");
       }
     } catch (err: any) {
-      console.error("❌ Error fetching users:", err);
-      setError(err.response?.data?.error || "Failed to load company users");
+      setError(parseApiError(err, "Failed to load company users").message);
     } finally {
       setLoading(false);
     }
@@ -168,9 +164,11 @@ const CompanyUsersList: React.FC<CompanyUsersListProps> = ({
         if (onUserUpdated) {
           onUserUpdated();
         }
+      } else {
+        setError(response.error || response.message || "Failed to update user");
       }
-    } catch (err: any) {
-      setError(err.response?.data?.error || "Failed to update user");
+    } catch (err: unknown) {
+      setError(parseApiError(err, "Failed to update user").message);
     } finally {
       setLoading(false);
     }
@@ -204,9 +202,11 @@ const CompanyUsersList: React.FC<CompanyUsersListProps> = ({
         if (onUserRemoved) {
           onUserRemoved();
         }
+      } else {
+        setError(response.error || response.message || "Failed to remove user");
       }
-    } catch (err: any) {
-      setError(err.response?.data?.error || "Failed to remove user");
+    } catch (err: unknown) {
+      setError(parseApiError(err, "Failed to remove user").message);
     }
   };
 

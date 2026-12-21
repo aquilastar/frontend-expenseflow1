@@ -23,6 +23,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   const expiresAtRef = useRef<number | null>(null);
   const retryAttemptedRef = useRef(false);
   const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState('');
   const isPdf = currentReceipt.fileType.toLowerCase().includes('pdf');
 
@@ -81,6 +82,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   };
 
   const handleDownload = async () => {
+    setDownloading(true);
+    setError('');
     try {
       const { url } = await receiptAPI.getReceiptUrl(
         expenseId,
@@ -94,6 +97,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
       link.remove();
     } catch (requestError) {
       setError(handleApiError(requestError, 'Could not download this receipt.'));
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -138,10 +143,15 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             <button
               type="button"
               onClick={handleDownload}
+              disabled={downloading}
               className="p-2 hover:bg-white/10 rounded-lg transition-colors"
               aria-label={`Download ${currentReceipt.fileName}`}
             >
-              <Download className="w-5 h-5" />
+              {downloading ? (
+                <span className="text-xs">Loading...</span>
+              ) : (
+                <Download className="w-5 h-5" />
+              )}
             </button>
             <button
               onClick={onClose}

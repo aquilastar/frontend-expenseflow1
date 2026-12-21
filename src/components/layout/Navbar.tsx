@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useTheme } from "../../contexts/ThemeContext";
 import { useCompany } from "../../contexts/CompanyContext";
 import { usePermissions } from "../../hooks/userPermissions";
+import { useAuth } from "../../contexts/AuthContext";
 import Logo from "./Logo";
 import SearchBar from "./SearchBar";
 import CompanySelector from "../company/CompanySelector";
@@ -31,6 +32,7 @@ const Navbar: React.FC<NavbarProps> = ({
   const { theme, toggleTheme } = useTheme();
   const { company } = useCompany();
   const { isAdmin } = usePermissions();
+  const { logout } = useAuth();
 
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
@@ -39,9 +41,7 @@ const Navbar: React.FC<NavbarProps> = ({
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    window.dispatchEvent(new Event("authChange"));
+    logout();
     navigate("/");
     setShowUserMenu(false);
   };

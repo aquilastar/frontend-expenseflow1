@@ -1,12 +1,10 @@
 // frontend/src/services/expenseAPI.ts
 
 import api from "./api";
-import logger from "../utils/logger";
 import { Receipt } from "./receiptAPI";
 
 export interface Expense {
-  id: string;
-  _id: string; // MongoDB uses _id
+  _id: string;
   amount: number;
   category: string;
   department?: string;
@@ -40,7 +38,6 @@ export interface CreateExpenseData {
   description: string;
   date: string;
   vendor?: string;
-  companyId: string;
 }
 
 export interface UpdateExpenseData {
@@ -66,14 +63,12 @@ export const expenseAPI = {
   },
 
   // Get all expenses for a company
-  getExpenses: async (
-    companyId: string,
-  ): Promise<{
+  getExpenses: async (): Promise<{
     success: boolean;
     expenses: Expense[];
     message?: string;
   }> => {
-    const response = await api.get(`/expenses?companyId=${companyId}`);
+    const response = await api.get("/expenses");
     return {
       success: true,
       expenses: response.data.expenses || response.data || [],
@@ -113,15 +108,8 @@ export const expenseAPI = {
     message: string;
     expense?: Expense;
   }> => {
-    try {
-      logger.log(`Approving expense: ${id}`);
-      const response = await api.post(`/expenses/${id}/approve`);
-      logger.log(`Expense approved successfully`);
-      return response.data;
-    } catch (error: unknown) {
-      logger.error("Approve expense error:", error);
-      throw error;
-    }
+    const response = await api.post(`/expenses/${id}/approve`);
+    return response.data;
   },
 
   // Mark an approved expense as paid
@@ -145,15 +133,8 @@ export const expenseAPI = {
     message: string;
     expense?: Expense;
   }> => {
-    try {
-      logger.log(`Rejecting expense: ${id}`, `Reason: ${reason}`);
-      const response = await api.post(`/expenses/${id}/reject`, { reason });
-      logger.log(`Expense rejected successfully`);
-      return response.data;
-    } catch (error: unknown) {
-      logger.error("Reject expense error:", error);
-      throw error;
-    }
+    const response = await api.post(`/expenses/${id}/reject`, { reason });
+    return response.data;
   },
 };
 

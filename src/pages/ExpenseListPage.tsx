@@ -66,7 +66,7 @@ const ExpenseListPage: React.FC = () => {
     try {
       setLoading(true);
       setError("");
-      const response = await expenseAPI.getExpenses(company.id);
+      const response = await expenseAPI.getExpenses();
 
       // ✅ FIXED: Handle response properly
       if (response.success) {

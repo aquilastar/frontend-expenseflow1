@@ -51,17 +51,7 @@ const AnalyticsPage: React.FC = () => {
 
   // Permission check
   const userRole = user?.globalRole || user?.role;
-  const isCompanyOwner = userRole?.toLowerCase() === "company_owner";
-  const isCompanyAdmin = userRole?.toLowerCase() === "company_admin";
-
-  const canAccessAnalytics = React.useMemo(() => {
-    return (
-      isCompanyOwner ||
-      isCompanyAdmin ||
-      userRole?.toLowerCase() === "super_admin" ||
-      canViewAnalytics()
-    );
-  }, [isCompanyOwner, isCompanyAdmin, userRole, canViewAnalytics]);
+  const canAccessAnalytics = canViewAnalytics();
 
   const fetchAnalytics = useCallback(async () => {
     if (!company) {
@@ -145,7 +135,6 @@ const AnalyticsPage: React.FC = () => {
 
   const handleExportData = () => {
     // Export functionality placeholder
-    console.log("Exporting analytics data...");
   };
 
   // ========== PERMISSION DENIED VIEW ==========
@@ -279,11 +268,9 @@ const AnalyticsPage: React.FC = () => {
           {userRole && (
             <div
               className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium ${
-                userRole.toLowerCase() === "super_admin"
-                  ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white"
-                  : userRole.toLowerCase() === "company_owner"
-                    ? "bg-gradient-to-r from-blue-500 to-cyan-500 text-white"
-                    : "bg-gradient-to-r from-gray-500 to-gray-600 text-white"
+                userRole.toLowerCase() === "admin"
+                  ? "bg-gradient-to-r from-blue-500 to-cyan-500 text-white"
+                  : "bg-gradient-to-r from-green-500 to-emerald-500 text-white"
               }`}
             >
               <Shield className="h-3 w-3" />

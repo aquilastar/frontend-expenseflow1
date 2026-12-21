@@ -74,7 +74,6 @@ const EditExpenseForm: React.FC<EditExpenseFormProps> = ({
     description: expense.description,
     date: formatDateForInput(expense.date),
     vendor: expense.vendor || "",
-    companyId: expense.companyId,
   });
 
   const [loading, setLoading] = useState(false);
@@ -125,7 +124,7 @@ const EditExpenseForm: React.FC<EditExpenseFormProps> = ({
     }
 
     try {
-      await expenseAPI.updateExpense(expense.id, formData);
+      await expenseAPI.updateExpense(expense._id, formData);
       onSave(); // Tell parent to refresh
     } catch (err: unknown) {
       const parsed = parseApiError(err, "Failed to update expense");
