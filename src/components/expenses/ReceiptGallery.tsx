@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FileText, Download, Trash2, Eye } from 'lucide-react';
+import { FileText, Trash2, Eye } from 'lucide-react';
 import { Receipt } from '../../services/receiptAPI';
 import ConfirmDialog from '../ui/ConfirmDialog';
 
@@ -57,22 +57,11 @@ export const ReceiptGallery: React.FC<ReceiptGalleryProps> = ({
           key={receipt._id}
           className="relative group bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden"
         >
-          {/* Image preview */}
           <div
             onClick={() => onView(index)}
-            className="aspect-square cursor-pointer hover:opacity-75 transition-opacity"
+            className="aspect-square cursor-pointer hover:opacity-75 transition-opacity flex items-center justify-center bg-gray-100 dark:bg-gray-700"
           >
-            {receipt.fileType === 'image' ? (
-              <img
-                src={receipt.thumbnailUrl || receipt.fileUrl}
-                alt={receipt.fileName}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-700">
-                <FileText className="w-16 h-16 text-red-500" />
-              </div>
-            )}
+            <FileText className="w-16 h-16 text-blue-600 dark:text-blue-400" />
           </div>
 
           {/* Action overlay */}
@@ -84,14 +73,6 @@ export const ReceiptGallery: React.FC<ReceiptGalleryProps> = ({
             >
               <Eye className="w-5 h-5 text-gray-700" />
             </button>
-            <a
-              href={receipt.fileUrl}
-              download={receipt.fileName}
-              className="p-2 bg-white rounded-full hover:bg-gray-100"
-              title="Download"
-            >
-              <Download className="w-5 h-5 text-gray-700" />
-            </a>
             {canDelete && onDelete && (
               <button
                 onClick={() => setDeleteConfirm({id: receipt._id, name: receipt.fileName})}

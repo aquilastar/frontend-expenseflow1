@@ -65,7 +65,7 @@ const ExpenseStats: React.FC<ExpenseStatsProps> = ({ expenses }) => {
               Total Spent
             </p>
             <p className="text-2xl font-bold text-gray-900 dark:text-white">
-              {formatCurrency(totalSpent)}
+              {formatCurrency(totalSpent, company?.currency)}
             </p>
           </div>
         </div>
@@ -84,7 +84,7 @@ const ExpenseStats: React.FC<ExpenseStatsProps> = ({ expenses }) => {
               This Month
             </p>
             <p className="text-2xl font-bold text-gray-900 dark:text-white">
-              {formatCurrency(thisMonthExpenses)}
+              {formatCurrency(thisMonthExpenses, company?.currency)}
             </p>
           </div>
         </div>
@@ -125,7 +125,7 @@ const ExpenseStats: React.FC<ExpenseStatsProps> = ({ expenses }) => {
               {topCategory.category || "N/A"}
             </p>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              {formatCurrency(topCategory.amount)}
+              {formatCurrency(topCategory.amount, company?.currency)}
             </p>
           </div>
         </div>

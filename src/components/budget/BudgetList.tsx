@@ -1,7 +1,10 @@
 // components/budget/BudgetList.tsx - FIXED VERSION
-import React, { useState, useEffect } from "react";
-import { budgetAPI, type Budget } from "../../services/budgetsAPI";
-import { expenseAPI, type Expense } from "../../services/expenseAPI";
+import React, { useState } from "react";
+import {
+  budgetAPI,
+  type Budget,
+  type BudgetWithProgress,
+} from "../../services/budgetsAPI";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCompany } from "../../contexts/CompanyContext";
 import { usePermissions } from "../../hooks/userPermissions";
@@ -12,13 +15,6 @@ import { formatCurrency } from "../../utils/formatCurrency";
 import BudgetForm from "./BudgetForm";
 import ConfirmDialog from "../ui/ConfirmDialog";
 import { Shield } from "lucide-react";
-
-interface BudgetWithProgress extends Budget {
-  currentSpending: number;
-  percentageUsed: number;
-  remaining: number;
-  status: "on_track" | "warning" | "exceeded";
-}
 
 interface BudgetListProps {
   budgets: Budget[];
@@ -37,12 +33,8 @@ const BudgetList: React.FC<BudgetListProps> = ({
   const { company } = useCompany();
   const { canManageBudgets, canViewBudgets } = usePermissions();
 
-  const [budgetsWithProgress, setBudgetsWithProgress] = useState<
-    BudgetWithProgress[]
-  >([]);
-  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const budgetsWithProgress: BudgetWithProgress[] = budgets;
   const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
-  const [calculating, setCalculating] = useState(true);
   const [confirmState, setConfirmState] = useState<{
     open: boolean;
     onConfirm: () => void;
@@ -53,77 +45,6 @@ const BudgetList: React.FC<BudgetListProps> = ({
   const userCanManageBudgets = canManageBudgets();
   const showEditButtons =
     canEdit !== undefined ? canEdit : userCanManageBudgets;
-
-  // ========== DATA FETCHING ==========
-
-  const fetchExpenses = async () => {
-    if (!company) return;
-    try {
-      const response = await expenseAPI.getExpenses(company.id);
-      if (response.success) {
-        setExpenses(response.expenses);
-      }
-    } catch (error) {
-      console.error("Failed to fetch expenses:", error);
-    }
-  };
-
-  const calculateBudgetProgress = () => {
-    if (!budgets.length || !expenses.length) {
-      setBudgetsWithProgress([]);
-      setCalculating(false);
-      return;
-    }
-
-    const budgetsWithProgressData = budgets.map((budget) => {
-      const periodExpenses = expenses.filter((expense) => {
-        if (expense.category !== budget.category) return false;
-
-        const expenseDate = new Date(expense.date);
-        const budgetStartDate = budget.startDate
-          ? new Date(budget.startDate)
-          : null;
-        const budgetEndDate = budget.endDate ? new Date(budget.endDate) : null;
-
-        if (!budgetStartDate || !budgetEndDate) {
-          return true;
-        }
-
-        return expenseDate >= budgetStartDate && expenseDate <= budgetEndDate;
-      });
-
-      const currentSpending = periodExpenses.reduce(
-        (sum, expense) => sum + expense.amount,
-        0,
-      );
-      const percentageUsed = (currentSpending / budget.amount) * 100;
-      const remaining = budget.amount - currentSpending;
-
-      let status: "on_track" | "warning" | "exceeded" = "on_track";
-      if (percentageUsed >= 100) {
-        status = "exceeded";
-      } else if (percentageUsed >= 80) {
-        status = "warning";
-      }
-
-      return { ...budget, currentSpending, percentageUsed, remaining, status };
-    });
-
-    setBudgetsWithProgress(budgetsWithProgressData);
-    setCalculating(false);
-  };
-
-  useEffect(() => {
-    fetchExpenses();
-  }, [company]);
-
-  useEffect(() => {
-    if (expenses.length > 0) {
-      calculateBudgetProgress();
-    } else {
-      setCalculating(false);
-    }
-  }, [budgets, expenses]);
 
   // ========== HANDLERS ==========
 
@@ -183,6 +104,14 @@ const BudgetList: React.FC<BudgetListProps> = ({
           darkColor: "dark:text-red-400",
           darkBg: "dark:bg-red-900/30",
         };
+      case "inactive":
+        return {
+          color: "text-gray-600",
+          bgColor: "bg-gray-100",
+          text: "Inactive",
+          darkColor: "dark:text-gray-400",
+          darkBg: "dark:bg-gray-900/30",
+        };
       default:
         return {
           color: "text-gray-600",
@@ -218,16 +147,37 @@ const BudgetList: React.FC<BudgetListProps> = ({
     return icons[category] || "📋";
   };
 
-  const formatDate = (dateString: string | undefined | null) => {
-    if (!dateString) return "No date";
-    try {
-      return new Date(dateString).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      });
-    } catch (error) {
-      return "Invalid date";
+  const formatPeriod = (budget: Budget) => {
+    const start = new Date(budget.currentPeriod.start);
+    if (Number.isNaN(start.getTime())) return budget.currentPeriod.type;
+    const year = start.getUTCFullYear();
+
+    switch (budget.currentPeriod.type) {
+      case "monthly":
+        return start.toLocaleDateString("en-US", {
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC",
+        });
+      case "quarterly":
+        return `Q${Math.floor(start.getUTCMonth() / 3) + 1} ${year}`;
+      case "yearly":
+        return String(year);
+      case "custom": {
+        const endExclusive = new Date(budget.currentPeriod.end);
+        if (Number.isNaN(endExclusive.getTime())) return "Custom period";
+        const inclusiveEnd = new Date(endExclusive.getTime() - 86400000);
+        const formatDate = (date: Date) =>
+          date.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+            timeZone: "UTC",
+          });
+        return `${formatDate(start)} – ${formatDate(inclusiveEnd)}`;
+      }
+      default:
+        return budget.currentPeriod.type;
     }
   };
 
@@ -266,14 +216,14 @@ const BudgetList: React.FC<BudgetListProps> = ({
 
   // ========== EARLY GUARD RETURNS ==========
 
-  if (loading || calculating) {
+  if (loading) {
     return (
       <Card>
         <CardContent className="py-8">
           <div className="flex justify-center items-center space-x-2">
             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
             <span className="text-gray-600 dark:text-gray-400">
-              {loading ? "Loading budgets..." : "Calculating spending..."}
+              Loading budgets...
             </span>
           </div>
         </CardContent>
@@ -353,7 +303,7 @@ const BudgetList: React.FC<BudgetListProps> = ({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-center">
             <div>
               <div className="text-2xl font-bold text-green-600 dark:text-green-400">
                 {
@@ -387,6 +337,17 @@ const BudgetList: React.FC<BudgetListProps> = ({
                 Exceeded
               </div>
             </div>
+            <div>
+              <div className="text-2xl font-bold text-gray-600 dark:text-gray-400">
+                {
+                  budgetsWithProgress.filter((b) => b.status === "inactive")
+                    .length
+                }
+              </div>
+              <div className="text-sm text-gray-600 dark:text-gray-400">
+                Inactive
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -399,7 +360,9 @@ const BudgetList: React.FC<BudgetListProps> = ({
             <Card
               key={budget.id}
               className={`border-l-4 ${
-                budget.status === "exceeded"
+                budget.status === "inactive"
+                  ? "border-l-gray-400"
+                  : budget.status === "exceeded"
                   ? "border-l-red-500"
                   : budget.status === "warning"
                     ? "border-l-orange-500"
@@ -431,11 +394,10 @@ const BudgetList: React.FC<BudgetListProps> = ({
                           <Badge
                             className={`text-xs ${statusConfig.bgColor} ${statusConfig.color} ${statusConfig.darkBg} ${statusConfig.darkColor}`}
                           >
-                            {statusConfig.text}
+                            {budget.status}
                           </Badge>
                           <span className="text-xs text-gray-500 dark:text-gray-400">
-                            {formatDate(budget.startDate)} –{" "}
-                            {formatDate(budget.endDate)}
+                            {formatPeriod(budget)}
                           </span>
                         </div>
                       </div>
@@ -444,26 +406,31 @@ const BudgetList: React.FC<BudgetListProps> = ({
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">
                         <span className="text-gray-600 dark:text-gray-400">
-                          Spent: {formatCurrency(budget.currentSpending)} of{" "}
-                          {formatCurrency(budget.amount)}
+                          Spent:{" "}
+                          {formatCurrency(budget.currentSpending, company?.currency)}{" "}
+                          of {formatCurrency(budget.amount, company?.currency)}
                         </span>
                         <span
                           className={`font-semibold ${
-                            budget.status === "exceeded"
+                            budget.status === "inactive"
+                              ? "text-gray-600"
+                              : budget.status === "exceeded"
                               ? "text-red-600"
                               : budget.status === "warning"
                                 ? "text-orange-600"
                                 : "text-green-600"
                           }`}
                         >
-                          {Math.min(budget.percentageUsed, 100).toFixed(1)}%
+                          {budget.percentageUsed.toFixed(1)}%
                         </span>
                       </div>
 
                       <div className="relative h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
                         <div
                           className={`absolute top-0 left-0 h-full rounded-full transition-all duration-300 ${
-                            budget.status === "exceeded"
+                            budget.status === "inactive"
+                              ? "bg-gray-400"
+                              : budget.status === "exceeded"
                               ? "bg-red-500"
                               : budget.status === "warning"
                                 ? "bg-orange-500"
@@ -485,20 +452,8 @@ const BudgetList: React.FC<BudgetListProps> = ({
                                 : "text-green-600"
                             }`}
                           >
-                            {formatCurrency(Math.max(budget.remaining, 0))}
+                            {formatCurrency(budget.remaining, company?.currency)}
                           </span>
-                        </span>
-                        <span
-                          className={
-                            budget.remaining < 0
-                              ? "text-red-600 font-semibold"
-                              : "text-gray-500 dark:text-gray-400"
-                          }
-                        >
-                          {budget.remaining < 0
-                            ? "Over budget: " +
-                              formatCurrency(Math.abs(budget.remaining))
-                            : "On track"}
                         </span>
                       </div>
                     </div>

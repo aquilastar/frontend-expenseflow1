@@ -3,14 +3,12 @@ import api from "./api";
 
 export interface Receipt {
   _id: string;
+  fileId: string;
   fileName: string;
-  fileUrl: string;
-  fileType: "image" | "pdf";
-  cloudinaryId: string;
-  thumbnailUrl?: string;
+  fileType: string;
   size: number;
   uploadedBy: string;
-  uploadedAt: Date;
+  uploadedAt: string;
 }
 
 /**
@@ -63,7 +61,12 @@ export const deleteReceipt = async (
 export const getReceiptUrl = async (
   expenseId: string,
   receiptId: string,
-): Promise<{ success: boolean; url: string; receipt: Receipt }> => {
+): Promise<{
+  success: boolean;
+  url: string;
+  expiresAt: string;
+  receipt: Receipt;
+}> => {
   const response = await api.get(
     `/expenses/${expenseId}/receipts/${receiptId}`,
   );

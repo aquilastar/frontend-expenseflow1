@@ -17,6 +17,8 @@ import { ReceiptModal } from "./ReceiptModal";
 import { receiptAPI, Receipt } from "../../services/receiptAPI";
 import { useFileUpload } from "../../hooks/useFileUpload";
 import { Loader2 } from "lucide-react";
+import { parseApiError } from "../../services/api";
+import { FieldError } from "../ui/FieldError";
 
 import { EXPENSE_CATEGORIES, EXPENSE_DEPARTMENTS } from "../../utils/constants";
 
@@ -47,10 +49,12 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [success, setSuccess] = useState("");
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [viewingReceipt, setViewingReceipt] = useState<{
+    expenseId: string;
     receipts: Receipt[];
     index: number;
   } | null>(null);
@@ -68,6 +72,11 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     const { name, value } = e.target;
+    setFieldErrors((previous) => {
+      const next = { ...previous };
+      delete next[name];
+      return next;
+    });
     setFormData((prev) => ({
       ...prev,
       [name]: name === "amount" ? parseFloat(value) || 0 : value,
@@ -79,6 +88,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
     setLoading(true);
     setUploading(true);
     setError("");
+    setFieldErrors({});
     setSuccess("");
 
     // Check permission first
@@ -100,6 +110,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
     // Basic validation
     if (formData.amount <= 0) {
       setError("Please enter a valid amount");
+      setFieldErrors({ amount: "Please enter a valid amount" });
       setLoading(false);
       setUploading(false);
       return;
@@ -107,6 +118,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
 
     if (!formData.description.trim()) {
       setError("Please enter a description");
+      setFieldErrors({ description: "Please enter a description" });
       setLoading(false);
       setUploading(false);
       return;
@@ -151,11 +163,9 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
       // Refresh parent component
       onExpenseAdded();
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        setError((err as any).response?.data?.error || err.message);
-      } else {
-        setError("Failed to save expense");
-      }
+      const parsed = parseApiError(err, "Failed to save expense");
+      setError(parsed.message);
+      setFieldErrors(parsed.fieldErrors);
     } finally {
       setLoading(false);
       setUploading(false);
@@ -211,6 +221,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                 placeholder="0.00"
                 className="h-9"
               />
+              <FieldError errors={fieldErrors} field="amount" />
             </div>
 
             {/* Description */}
@@ -231,6 +242,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                 placeholder="What was this for?"
                 className="h-9"
               />
+              <FieldError errors={fieldErrors} field="description" />
             </div>
 
             {/* Category */}
@@ -255,6 +267,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                   </option>
                 ))}
               </select>
+              <FieldError errors={fieldErrors} field="category" />
             </div>
 
             {/* Department */}
@@ -278,6 +291,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                   <option key={dept} value={dept}>{dept}</option>
                 ))}
               </select>
+              <FieldError errors={fieldErrors} field="department" />
             </div>
 
             {/* Submit Button */}
@@ -347,6 +361,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                 required
                 placeholder="0.00"
               />
+              <FieldError errors={fieldErrors} field="amount" />
             </div>
 
             {/* Category */}
@@ -371,6 +386,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                   </option>
                 ))}
               </select>
+              <FieldError errors={fieldErrors} field="category" />
             </div>
 
             {/* Department */}
@@ -394,6 +410,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                   <option key={dept} value={dept}>{dept}</option>
                 ))}
               </select>
+              <FieldError errors={fieldErrors} field="department" />
             </div>
           </div>
 
@@ -414,6 +431,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
               required
               placeholder="What was this expense for?"
             />
+            <FieldError errors={fieldErrors} field="description" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -433,6 +451,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                 onChange={handleChange}
                 placeholder="Who did you pay?"
               />
+              <FieldError errors={fieldErrors} field="vendor" />
             </div>
 
             {/* Date */}
@@ -450,6 +469,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                 value={formData.date}
                 onChange={handleChange}
               />
+              <FieldError errors={fieldErrors} field="date" />
             </div>
           </div>
 
@@ -491,6 +511,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
                   receipts={expense.receipts}
                   onView={(index) =>
                     setViewingReceipt({
+                      expenseId: expense.id,
                       receipts: expense.receipts || [],
                       index,
                     })
@@ -592,6 +613,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({
           {/* Modal for viewing receipts */}
           {viewingReceipt && (
             <ReceiptModal
+              expenseId={viewingReceipt.expenseId}
               receipts={viewingReceipt.receipts}
               initialIndex={viewingReceipt.index}
               onClose={() => setViewingReceipt(null)}

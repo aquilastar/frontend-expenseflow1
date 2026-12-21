@@ -3,7 +3,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useAuth } from "../contexts/AuthContext";
-import { authAPI, handleApiError } from "../services/api";
+import { authAPI, parseApiError } from "../services/api";
+import { FieldError } from "../components/ui/FieldError";
 
 const ResetPasswordPage = () => {
   const [searchParams] = useSearchParams();
@@ -14,13 +15,14 @@ const ResetPasswordPage = () => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
-  const [fieldError, setFieldError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleForgotPassword = async (event: FormEvent) => {
     event.preventDefault();
     setError("");
+    setFieldErrors({});
     setNotice("");
     setLoading(true);
     try {
@@ -31,7 +33,9 @@ const ResetPasswordPage = () => {
         axios.isAxiosError(requestError) && requestError.response?.status === 429
           ? "Too many reset requests. Please try again later."
           : "Could not request a password reset.";
-      setError(handleApiError(requestError, fallback));
+      const parsed = parseApiError(requestError, fallback);
+      setFieldErrors(parsed.fieldErrors);
+      setError(parsed.status === 429 ? `${parsed.message} Try again later.` : parsed.message);
     } finally {
       setLoading(false);
     }
@@ -40,33 +44,40 @@ const ResetPasswordPage = () => {
   const handleResetPassword = async (event: FormEvent) => {
     event.preventDefault();
     setError("");
-    setFieldError("");
+    setFieldErrors({});
 
+    if (!token) {
+      setFieldErrors({ token: "Reset token is missing." });
+      return;
+    }
     if (
       newPassword.length < 8 ||
       !/[A-Za-z]/.test(newPassword) ||
       !/\d/.test(newPassword)
     ) {
-      setFieldError(
-        "Use at least 8 characters, including a letter and a digit.",
-      );
+      setFieldErrors({
+        newPassword: "Use at least 8 characters, including a letter and a digit.",
+      });
       return;
     }
     if (newPassword !== confirmPassword) {
-      setFieldError("Passwords do not match.");
+      setFieldErrors({ confirmPassword: "Passwords do not match." });
       return;
     }
 
     setLoading(true);
     try {
-      await authAPI.resetPassword(token!, newPassword);
+      await authAPI.resetPassword(token, newPassword);
       logout();
       toast.success("Password reset. Please sign in with your new password.");
       navigate("/login", { replace: true });
     } catch (requestError) {
-      setError(
-        handleApiError(requestError, "Could not reset your password."),
+      const parsed = parseApiError(
+        requestError,
+        "Could not reset your password.",
       );
+      setFieldErrors(parsed.fieldErrors);
+      setError(parsed.message);
     } finally {
       setLoading(false);
     }
@@ -99,6 +110,7 @@ const ResetPasswordPage = () => {
               autoComplete="new-password"
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white"
             />
+            <FieldError errors={fieldErrors} field="newPassword" />
           </div>
           <div>
             <label
@@ -116,12 +128,9 @@ const ResetPasswordPage = () => {
               autoComplete="new-password"
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white"
             />
+            <FieldError errors={fieldErrors} field="confirmPassword" />
           </div>
-          {fieldError && (
-            <p className="text-sm text-red-600" role="alert">
-              {fieldError}
-            </p>
-          )}
+          <FieldError errors={fieldErrors} field="token" />
           {error && (
             <p className="text-sm text-red-600" role="alert">
               {error}
@@ -157,6 +166,7 @@ const ResetPasswordPage = () => {
               autoComplete="email"
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white"
             />
+            <FieldError errors={fieldErrors} field="email" />
           </div>
           {error && (
             <p className="text-sm text-red-600" role="alert">

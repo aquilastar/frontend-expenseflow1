@@ -198,7 +198,7 @@ const CategoryBreakdownComponent: React.FC<CategoryBreakdownProps> = ({
                         {config.icon} {category.category}
                       </Badge>
                       <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        {formatCurrency(category.amount)}
+                        {formatCurrency(category.amount, company?.currency)}
                       </span>
                     </div>
                     <div className="text-right">
@@ -226,7 +226,7 @@ const CategoryBreakdownComponent: React.FC<CategoryBreakdownProps> = ({
                     <div className="text-center">
                       <div className="font-semibold">Avg/Expense</div>
                       <div className="text-gray-900 dark:text-white font-medium">
-                        {formatCurrency(category.average || 0)}
+                        {formatCurrency(category.average || 0, company?.currency)}
                       </div>
                     </div>
                     <div className="text-center">
@@ -262,7 +262,7 @@ const CategoryBreakdownComponent: React.FC<CategoryBreakdownProps> = ({
             <div className="text-center">
               <div className="text-2xl mb-2">💰</div>
               <div className="text-lg font-semibold text-gray-900 dark:text-white">
-                {formatCurrency(totalAmount)}
+                {formatCurrency(totalAmount, company?.currency)}
               </div>
               <div className="text-sm text-gray-600 dark:text-gray-400">
                 Total Spending
@@ -341,7 +341,7 @@ const CategoryBreakdownComponent: React.FC<CategoryBreakdownProps> = ({
                       </div>
                       <div className="text-right">
                         <div className="font-bold text-gray-900 dark:text-white">
-                          {formatCurrency(highestAvg.average || 0)}
+                          {formatCurrency(highestAvg.average || 0, company?.currency)}
                         </div>
                         <div className="text-xs text-gray-500">per expense</div>
                       </div>

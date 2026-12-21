@@ -84,7 +84,7 @@ const SpendingTrends: React.FC<SpendingTrendsProps> = ({ data }) => {
                 <span>{trends.isPositive ? "📈" : "📉"}</span>
                 <span className="font-semibold">
                   {trends.isPositive ? "+" : ""}
-                  {formatCurrency(trends.change)}
+                  {formatCurrency(trends.change, company?.currency)}
                 </span>
                 <span className="text-sm">
                   ({trends.isPositive ? "+" : ""}
@@ -125,7 +125,7 @@ const SpendingTrends: React.FC<SpendingTrendsProps> = ({ data }) => {
                           <div className="absolute bottom-full mb-2 hidden group-hover:block z-10">
                             <div className="bg-gray-900 text-white text-xs rounded py-1 px-2 whitespace-nowrap">
                               <div className="font-semibold">{month.month}</div>
-                              <div>{formatCurrency(month.amount)}</div>
+                              <div>{formatCurrency(month.amount, company?.currency)}</div>
                               <div>{month.count} expenses</div>
                             </div>
                             <div className="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
@@ -174,7 +174,7 @@ const SpendingTrends: React.FC<SpendingTrendsProps> = ({ data }) => {
                         </Badge>
                       </div>
                       <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-                        {formatCurrency(month.amount)}
+                        {formatCurrency(month.amount, company?.currency)}
                       </div>
                       <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400 mt-2">
                         <span>
@@ -212,7 +212,7 @@ const SpendingTrends: React.FC<SpendingTrendsProps> = ({ data }) => {
                         {highestMonth.month}
                       </div>
                       <div className="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1">
-                        {formatCurrency(highestMonth.amount)}
+                        {formatCurrency(highestMonth.amount, company?.currency)}
                       </div>
                       <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
                         Highest Spending
@@ -241,7 +241,7 @@ const SpendingTrends: React.FC<SpendingTrendsProps> = ({ data }) => {
                   return (
                     <>
                       <div className="text-2xl font-bold text-green-600 dark:text-green-400">
-                        {formatCurrency(average)}
+                        {formatCurrency(average, company?.currency)}
                       </div>
                       <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
                         Monthly Average
@@ -287,12 +287,12 @@ const SpendingTrends: React.FC<SpendingTrendsProps> = ({ data }) => {
                         {trends.isPositive ? "Increased" : "Decreased"} by
                       </span>
                       <span className="font-bold">
-                        {formatCurrency(Math.abs(trends.change))}
+                        {formatCurrency(Math.abs(trends.change), company?.currency)}
                       </span>
                     </div>
                     <div className="text-sm mt-1">
-                      from {formatCurrency(trends.previous)} to{" "}
-                      {formatCurrency(trends.recent)}
+                      from {formatCurrency(trends.previous, company?.currency)} to{" "}
+                      {formatCurrency(trends.recent, company?.currency)}
                     </div>
                   </div>
                 )}

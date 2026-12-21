@@ -6,7 +6,7 @@ import React, {
   useState,
   useCallback,
 } from "react";
-import { authAPI } from "../services/api";
+import { authAPI, parseApiError } from "../services/api";
 import api from "../services/api";
 import { UserProfile, normalizeBackendUser } from "../services/userAPI";
 
@@ -17,7 +17,11 @@ type AuthContextType = {
   login: (
     email: string,
     password: string
-  ) => Promise<{ success: boolean; message: string }>;
+  ) => Promise<{
+    success: boolean;
+    message: string;
+    fieldErrors?: Record<string, string>;
+  }>;
   logout: () => void;
   replaceToken: (token: string) => void;
   refreshProfile: () => Promise<void>;
@@ -85,11 +89,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       } else {
         throw new Error(res.message || "Login failed");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("❌ Login error:", error);
+      const parsed = parseApiError(error, "Login failed");
       return {
         success: false,
-        message: error.response?.data?.error || "Login failed",
+        message: parsed.message,
+        fieldErrors: parsed.fieldErrors,
       };
     } finally {
       setLoading(false);

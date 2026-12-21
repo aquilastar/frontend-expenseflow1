@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useCompany } from "../../contexts/CompanyContext";
 import toast from "react-hot-toast";
+import { parseApiError } from "../../services/api";
+import { FieldError } from "../ui/FieldError";
 
 interface LoginFormProps {
   onSuccess: () => void;
@@ -20,6 +22,8 @@ const LoginForm: React.FC<LoginFormProps> = ({
     password: "",
   });
   const [loading, setLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
 
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -32,6 +36,8 @@ const LoginForm: React.FC<LoginFormProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setFieldErrors({});
+    setError("");
     
 
     try {
@@ -44,10 +50,13 @@ const LoginForm: React.FC<LoginFormProps> = ({
         toast.success(`Welcome back!`);
         onSuccess();
       } else {
-        toast.error(response.message || "Login failed");
+        setFieldErrors(response.fieldErrors || {});
+        setError(response.message || "Login failed");
       }
-    } catch (err: any) {
-      if (err.response?.status === 401) toast.error("Invalid email or password");
+    } catch (err: unknown) {
+      const parsed = parseApiError(err, "Login failed");
+      setFieldErrors(parsed.fieldErrors);
+      setError(parsed.message);
     } finally {
       setLoading(false);
     }
@@ -59,7 +68,11 @@ const LoginForm: React.FC<LoginFormProps> = ({
         Login to ExpenseFlow
       </h2>
 
-      
+      {error && (
+        <p className="mb-4 text-sm text-red-600" role="alert">
+          {error}
+        </p>
+      )}
 
       <form onSubmit={handleSubmit}>
         <div className="mb-4">
@@ -79,6 +92,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white transition-all"
             placeholder="Enter your email"
           />
+          <FieldError errors={fieldErrors} field="email" />
         </div>
 
         <div className="mb-6">
@@ -98,6 +112,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white transition-all"
             placeholder="Enter your password"
           />
+          <FieldError errors={fieldErrors} field="password" />
         </div>
 
         <button

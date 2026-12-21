@@ -17,6 +17,8 @@ const api = axios.create({
   },
 });
 
+let deactivatedRedirectStarted = false;
+
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
@@ -32,14 +34,41 @@ api.interceptors.request.use(
 
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    if (
+      typeof Blob !== "undefined" &&
+      error.response?.data instanceof Blob
+    ) {
+      const bodyText = await error.response.data.text();
+      try {
+        error.response.data = JSON.parse(bodyText);
+      } catch {
+        error.response.data = { error: bodyText || error.message };
+      }
+    }
+
+    if (
+      error.response?.status === 403 &&
+      error.response?.data?.code === "COMPANY_DEACTIVATED"
+    ) {
+      if (!deactivatedRedirectStarted) {
+        deactivatedRedirectStarted = true;
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        delete api.defaults.headers.common["Authorization"];
+        window.dispatchEvent(new Event("authChange"));
+        if (window.location.pathname !== "/company-deactivated") {
+          window.location.replace("/company-deactivated");
+        }
+      }
+      return Promise.reject(error);
+    }
+
     // Global toast for failures (skipping 401 because AuthContext handles redirects directly)
     if (error.response?.status !== 401 && error.response?.status >= 400) {
-      const msg =
-        error.response?.data?.error ||
-        error.response?.data?.message ||
-        "An unexpected error occurred.";
-      toast.error(msg);
+      toast.error(
+        parseApiError(error, "An unexpected error occurred.").message,
+      );
     }
     if (error.response?.status === 401) {
       // Clear localStorage
@@ -184,18 +213,49 @@ export default api;
 export const handleApiError = (
   error: unknown,
   defaultMessage: string = "An error occurred",
-): string => {
+): string => parseApiError(error, defaultMessage).message;
+
+export interface ParsedApiError {
+  message: string;
+  fieldErrors: Record<string, string>;
+  status?: number;
+}
+
+export const parseApiError = (
+  error: unknown,
+  defaultMessage: string = "An error occurred",
+): ParsedApiError => {
+  let responseData: any;
+  let axiosMessage: string | undefined;
+  let status: number | undefined;
   if (error && typeof error === "object" && "response" in error) {
     const axiosError = error as any;
-    return (
-      axiosError.response?.data?.error ||
-      axiosError.response?.data?.message ||
-      axiosError.message ||
-      defaultMessage
-    );
+    responseData = axiosError.response?.data;
+    axiosMessage = axiosError.message;
+    status = axiosError.response?.status;
   }
-  if (error instanceof Error) {
-    return error.message;
+
+  const fieldErrors: Record<string, string> = {};
+  if (Array.isArray(responseData?.errors)) {
+    for (const item of responseData.errors) {
+      if (
+        item &&
+        typeof item.field === "string" &&
+        typeof item.message === "string" &&
+        fieldErrors[item.field] === undefined
+      ) {
+        fieldErrors[item.field] = item.message;
+      }
+    }
   }
-  return typeof error === "string" ? error : defaultMessage;
+
+  const message =
+    responseData?.error ||
+    responseData?.message ||
+    (error instanceof Error ? error.message : undefined) ||
+    axiosMessage ||
+    (typeof error === "string" ? error : undefined) ||
+    defaultMessage;
+
+  return { message, fieldErrors, status };
 };

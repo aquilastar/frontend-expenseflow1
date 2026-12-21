@@ -10,6 +10,8 @@ import { usePermissions } from "../../hooks/userPermissions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { parseApiError } from "../../services/api";
+import { FieldError } from "../ui/FieldError";
 
 interface EditExpenseFormProps {
   expense: Expense;
@@ -77,11 +79,17 @@ const EditExpenseForm: React.FC<EditExpenseFormProps> = ({
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     const { name, value } = e.target;
+    setFieldErrors((previous) => {
+      const next = { ...previous };
+      delete next[name];
+      return next;
+    });
     setFormData((prev) => ({
       ...prev,
       [name]: name === "amount" ? parseFloat(value) || 0 : value,
@@ -92,6 +100,7 @@ const EditExpenseForm: React.FC<EditExpenseFormProps> = ({
     e.preventDefault();
     setLoading(true);
     setError("");
+    setFieldErrors({});
 
     // Check permission
     if (!userCanEditExpense) {
@@ -103,12 +112,14 @@ const EditExpenseForm: React.FC<EditExpenseFormProps> = ({
     // Validation
     if (formData.amount <= 0) {
       setError("Please enter a valid amount");
+      setFieldErrors({ amount: "Please enter a valid amount" });
       setLoading(false);
       return;
     }
 
     if (!formData.description.trim()) {
       setError("Please enter a description");
+      setFieldErrors({ description: "Please enter a description" });
       setLoading(false);
       return;
     }
@@ -116,8 +127,10 @@ const EditExpenseForm: React.FC<EditExpenseFormProps> = ({
     try {
       await expenseAPI.updateExpense(expense.id, formData);
       onSave(); // Tell parent to refresh
-    } catch (err: any) {
-      setError(err.response?.data?.error || "Failed to update expense");
+    } catch (err: unknown) {
+      const parsed = parseApiError(err, "Failed to update expense");
+      setError(parsed.message);
+      setFieldErrors(parsed.fieldErrors);
     } finally {
       setLoading(false);
     }
@@ -187,6 +200,7 @@ const EditExpenseForm: React.FC<EditExpenseFormProps> = ({
                 required
                 placeholder="0.00"
               />
+              <FieldError errors={fieldErrors} field="amount" />
             </div>
 
             {/* Category */}
@@ -214,6 +228,7 @@ const EditExpenseForm: React.FC<EditExpenseFormProps> = ({
                   </option>
                 ))}
               </select>
+              <FieldError errors={fieldErrors} field="category" />
             </div>
 
             {/* Department */}
@@ -240,6 +255,7 @@ const EditExpenseForm: React.FC<EditExpenseFormProps> = ({
                 <option value="Administration">Administration</option>
                 <option value="Other">Other</option>
               </select>
+              <FieldError errors={fieldErrors} field="department" />
             </div>
           </div>
 
@@ -260,6 +276,7 @@ const EditExpenseForm: React.FC<EditExpenseFormProps> = ({
               required
               placeholder="What was this expense for?"
             />
+            <FieldError errors={fieldErrors} field="description" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -279,6 +296,7 @@ const EditExpenseForm: React.FC<EditExpenseFormProps> = ({
                 onChange={handleChange}
                 placeholder="Who did you pay?"
               />
+              <FieldError errors={fieldErrors} field="vendor" />
             </div>
 
             {/* Date */}
@@ -297,6 +315,7 @@ const EditExpenseForm: React.FC<EditExpenseFormProps> = ({
                 onChange={handleChange}
                 required
               />
+              <FieldError errors={fieldErrors} field="date" />
             </div>
           </div>
 

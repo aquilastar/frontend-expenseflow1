@@ -299,7 +299,7 @@ export const EnhancedDashboard: React.FC<EnhancedDashboardProps> = ({
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold tracking-tight">
-              {formatCurrency(totalSpent)}
+              {formatCurrency(totalSpent, company?.currency)}
             </div>
             <p className="text-sm text-muted-foreground mt-2">
               All-time spending across {expenses.length} expenses
@@ -323,7 +323,7 @@ export const EnhancedDashboard: React.FC<EnhancedDashboardProps> = ({
           <CardContent>
             <div className="flex items-baseline gap-2">
               <div className="text-3xl font-bold tracking-tight">
-                {formatCurrency(thisMonthExpenses)}
+                {formatCurrency(thisMonthExpenses, company?.currency)}
               </div>
               {monthlyChange !== 0 && (
                 <Badge
@@ -402,7 +402,7 @@ export const EnhancedDashboard: React.FC<EnhancedDashboardProps> = ({
                       {topCategory.category}
                     </div>
                     <div className="text-lg font-semibold">
-                      {formatCurrency(topCategory.amount)}
+                      {formatCurrency(topCategory.amount, company?.currency)}
                     </div>
                   </div>
                 </div>
@@ -449,7 +449,7 @@ export const EnhancedDashboard: React.FC<EnhancedDashboardProps> = ({
                               {category}
                             </span>
                             <span className="font-semibold">
-                              {formatCurrency(amount)}
+                              {formatCurrency(amount, company?.currency)}
                             </span>
                           </div>
                           <div className="flex items-center justify-between mt-1">
@@ -537,7 +537,7 @@ export const EnhancedDashboard: React.FC<EnhancedDashboardProps> = ({
                           {formattedDate}
                         </td>
                         <td className="py-3 px-1 font-medium whitespace-nowrap">
-                          {formatCurrency(expense.amount)}
+                          {formatCurrency(expense.amount, company?.currency)}
                         </td>
                       </tr>
                     );

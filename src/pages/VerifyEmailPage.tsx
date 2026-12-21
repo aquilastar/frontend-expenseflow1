@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { authAPI, handleApiError } from "../services/api";
+import { authAPI, parseApiError } from "../services/api";
+import { FieldError } from "../components/ui/FieldError";
 
 const VerifyEmailPage = () => {
   const [searchParams] = useSearchParams();
@@ -9,10 +10,12 @@ const VerifyEmailPage = () => {
   const [loading, setLoading] = useState(Boolean(token));
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!token) {
       setError("Verification token is missing.");
+      setFieldErrors({ token: "Verification token is missing." });
       setLoading(false);
       return;
     }
@@ -25,9 +28,12 @@ const VerifyEmailPage = () => {
         setMessage(response.message || "Your email has been verified.");
       })
       .catch((requestError: unknown) => {
-        setError(
-          handleApiError(requestError, "Could not verify this email address."),
+        const parsed = parseApiError(
+          requestError,
+          "Could not verify this email address.",
         );
+        setError(parsed.message);
+        setFieldErrors(parsed.fieldErrors);
       })
       .finally(() => setLoading(false));
   }, [token]);
@@ -48,6 +54,9 @@ const VerifyEmailPage = () => {
           <p className="text-red-600" role="alert">
             {error}
           </p>
+          <div className="mt-2">
+            <FieldError errors={fieldErrors} field="token" />
+          </div>
           <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">
             Log in to request another verification email.
           </p>

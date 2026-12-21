@@ -12,7 +12,8 @@ import {
   formatPhoneNumber,
 } from "../../utils/phoneValidator";
 import { DEFAULT_CURRENCY_DISPLAY } from "../../utils/constants";
-import { handleApiError } from "../../services/api";
+import { handleApiError, parseApiError } from "../../services/api";
+import { FieldError } from "../ui/FieldError";
 
 const UserProfile: React.FC = () => {
   const { user: authUser, refreshProfile } = useAuth();
@@ -21,6 +22,7 @@ const UserProfile: React.FC = () => {
   const [editMode, setEditMode] = useState(false);
   const [formData, setFormData] = useState<UpdateProfileData>({});
   const [message, setMessage] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (authUser) {
@@ -48,12 +50,14 @@ const UserProfile: React.FC = () => {
   const handleSave = async () => {
     if (formData.phone && !isValidPhoneNumber(formData.phone)) {
       setMessage(PHONE_ERROR_MESSAGE);
+      setFieldErrors({ phone: PHONE_ERROR_MESSAGE });
       return;
     }
 
     try {
       const response = await userAPI.updateProfile(formData);
       if (response.success) {
+        setFieldErrors({});
         setUser(response.user);
         setEditMode(false);
         setFormData({});
@@ -63,8 +67,10 @@ const UserProfile: React.FC = () => {
           await refreshProfile();
         }
       }
-    } catch (error: any) {
-      setMessage(error.response?.data?.error || "Failed to update profile");
+    } catch (error: unknown) {
+      const parsed = parseApiError(error, "Failed to update profile");
+      setMessage(parsed.message);
+      setFieldErrors(parsed.fieldErrors);
     }
   };
 
@@ -72,6 +78,11 @@ const UserProfile: React.FC = () => {
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     const { name, value } = e.target;
+    setFieldErrors((previous) => {
+      const next = { ...previous };
+      delete next[name];
+      return next;
+    });
 
     if (name.startsWith("preferences.")) {
       const prefField = name.split(".")[1];
@@ -187,13 +198,16 @@ const UserProfile: React.FC = () => {
                 First Name
               </label>
               {editMode ? (
-                <input
-                  type="text"
-                  name="firstName"
-                  value={formData.firstName ?? user.firstName}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-all"
-                />
+                <>
+                  <input
+                    type="text"
+                    name="firstName"
+                    value={formData.firstName ?? user.firstName}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-all"
+                  />
+                  <FieldError errors={fieldErrors} field="firstName" />
+                </>
               ) : (
                 <p className="text-lg font-semibold text-gray-900 dark:text-white">
                   {user.firstName}
@@ -206,13 +220,16 @@ const UserProfile: React.FC = () => {
                 Last Name
               </label>
               {editMode ? (
-                <input
-                  type="text"
-                  name="lastName"
-                  value={formData.lastName ?? user.lastName}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-all"
-                />
+                <>
+                  <input
+                    type="text"
+                    name="lastName"
+                    value={formData.lastName ?? user.lastName}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-all"
+                  />
+                  <FieldError errors={fieldErrors} field="lastName" />
+                </>
               ) : (
                 <p className="text-lg font-semibold text-gray-900 dark:text-white">
                   {user.lastName}
@@ -234,13 +251,16 @@ const UserProfile: React.FC = () => {
                 Phone Number
               </label>
               {editMode ? (
-                <input
-                  {...getPhoneInputProps()}
-                  name="phone"
-                  value={formData.phone ?? user.phone ?? ""}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-all"
-                />
+                <>
+                  <input
+                    {...getPhoneInputProps()}
+                    name="phone"
+                    value={formData.phone ?? user.phone ?? ""}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-all"
+                  />
+                  <FieldError errors={fieldErrors} field="phone" />
+                </>
               ) : (
                 <p className="text-base text-gray-700 dark:text-gray-300">
                   {user.phone ? (
@@ -288,16 +308,19 @@ const UserProfile: React.FC = () => {
                 Theme
               </label>
               {editMode ? (
-                <select
-                  name="preferences.theme"
-                  value={formData.preferences?.theme ?? user.preferences.theme}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-all"
-                >
-                  <option value="auto">Auto (System)</option>
-                  <option value="light">Light</option>
-                  <option value="dark">Dark</option>
-                </select>
+                <>
+                  <select
+                    name="preferences.theme"
+                    value={formData.preferences?.theme ?? user.preferences.theme}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-all"
+                  >
+                    <option value="auto">Auto (System)</option>
+                    <option value="light">Light</option>
+                    <option value="dark">Dark</option>
+                  </select>
+                  <FieldError errors={fieldErrors} field="preferences.theme" />
+                </>
               ) : (
                 <p className="text-base font-semibold capitalize text-gray-900 dark:text-white">
                   {user.preferences.theme === "auto"

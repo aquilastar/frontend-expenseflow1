@@ -7,6 +7,8 @@ import BudgetForm from "../components/budget/BudgetForm";
 import CompanySelector from "../components/company/CompanySelector";
 import { usePermissions } from "../hooks/userPermissions";
 import { useAuth } from "../contexts/AuthContext";
+import { parseApiError } from "../services/api";
+import { formatCurrency } from "../utils/formatCurrency";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -51,21 +53,17 @@ const BudgetPage: React.FC = () => {
 
     try {
       setError(null);
-      const response = await budgetAPI.getBudgets(company.id);
+      const response = await budgetAPI.getBudgets();
 
       if (response.success) {
         setBudgets(response.budgets || []);
       } else {
         console.error("Budgets API error:", response);
-        setError(response.message || "Failed to load budgets");
+        setError("Failed to load budgets");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Budgets fetch error:", err);
-      const errorMessage =
-        err.response?.data?.message ||
-        err.message ||
-        "An unexpected error occurred. Please try again.";
-      setError(errorMessage);
+      setError(parseApiError(err, "An unexpected error occurred. Please try again.").message);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -339,7 +337,7 @@ const BudgetPage: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-2xl font-bold text-purple-700 dark:text-purple-400">
-                  ${(totalBudgetAmount / 1000).toFixed(1)}k
+                  {formatCurrency(totalBudgetAmount, company?.currency)}
                 </div>
                 <div className="text-sm text-purple-600 dark:text-purple-300">
                   Total Amount
@@ -357,7 +355,7 @@ const BudgetPage: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-2xl font-bold text-orange-700 dark:text-orange-400">
-                  ${(averageBudget / 1000).toFixed(1)}k
+                  {formatCurrency(averageBudget, company?.currency)}
                 </div>
                 <div className="text-sm text-orange-600 dark:text-orange-300">
                   Average Budget

@@ -31,8 +31,6 @@ export interface CompanyUsersResponse {
 
 export interface InviteUserData {
   email: string;
-  role: string;
-  department?: string;
 }
 
 export interface UpdateUserData {
@@ -78,7 +76,7 @@ export const companyUsersAPI = {
 
   // Add user to company
   inviteUser: async (
-    companyId: string,
+    _companyId: string,
     userData: InviteUserData,
   ): Promise<{
     success: boolean;
@@ -86,48 +84,15 @@ export const companyUsersAPI = {
     user?: CompanyUser;
     error?: string;
   }> => {
-    try {
-      console.log(`📧 Inviting user to company ${companyId}:`, userData.email);
-
-      const response = await api.post(`/invitations/send`, {
-        email: userData.email,
-        role: userData.role,
-        department: userData.department,
-      });
-      const data = response.data;
-
-      if (data.success) {
-        console.log(`✅ User invited successfully: ${userData.email}`);
-        return {
-          success: true,
-          message: data.message || "User invited successfully",
-          user: data.user,
-        };
-      }
-
-      throw new Error(data.error || "Failed to invite user");
-    } catch (error: any) {
-      console.error("❌ Failed to invite user:", error);
-
-      // Handle specific error cases
-      let errorMessage =
-        error.response?.data?.error || error.message || "Failed to invite user";
-
-      if (error.response?.status === 400) {
-        errorMessage = error.response.data.error || "Invalid invitation data";
-      } else if (error.response?.status === 403) {
-        errorMessage =
-          "You don't have permission to invite users to this company";
-      } else if (error.response?.status === 404) {
-        errorMessage = error.response.data.error || "Company or user not found";
-      }
-
-      return {
-        success: false,
-        message: errorMessage,
-        error: errorMessage,
-      };
-    }
+    const response = await api.post("/invitations/send", {
+      email: userData.email,
+    });
+    const data = response.data;
+    return {
+      success: data.success,
+      message: data.message || "Invitation sent",
+      user: data.user,
+    };
   },
 
   // Update user role in company

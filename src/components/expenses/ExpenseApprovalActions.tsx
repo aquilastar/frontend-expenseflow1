@@ -3,9 +3,8 @@ import React, { useState } from "react";
 import { CheckCircle, XCircle, AlertCircle, Loader2 } from "lucide-react";
 import { usePermissions } from "../../hooks/userPermissions";
 import { expenseAPI } from "../../services/expenseAPI";
-import { handleApiError } from "../../services/api";
+import { parseApiError } from "../../services/api";
 import { useCompany } from "../../contexts/CompanyContext";
-import axios from "axios";
 import ExpenseStatusBadge from "./ExpenseStatusBadge";
 
 interface ExpenseApprovalActionsProps {
@@ -51,17 +50,25 @@ const ExpenseApprovalActions: React.FC<ExpenseApprovalActionsProps> = ({
     expenseThreshold != null &&
     amount > expenseThreshold;
 
-  const showActionError = (actionError: unknown, fallback: string) => {
-    const message = handleApiError(actionError, fallback);
-    const status = axios.isAxiosError(actionError)
-      ? actionError.response?.status
-      : undefined;
+  const showActionError = (
+    actionError: unknown,
+    fallback: string,
+    field?: string,
+  ) => {
+    const parsed = parseApiError(actionError, fallback);
+    const message = parsed.message;
+    const status = parsed.status;
     const isWrongStatusConflict =
       /not pending|cannot be modified|unless approved|only .*approved|not approved|wrong status/i.test(
         message,
       );
 
-    setError(message);
+    if (field && parsed.fieldErrors[field]) {
+      setReasonError(parsed.fieldErrors[field]);
+      setError(null);
+    } else {
+      setError(message);
+    }
     setReloadRequired(status === 409 && !isWrongStatusConflict);
   };
 
@@ -216,7 +223,7 @@ const ExpenseApprovalActions: React.FC<ExpenseApprovalActionsProps> = ({
         setError(response.message || "Failed to reject expense");
       }
     } catch (err: unknown) {
-      showActionError(err, "An error occurred while rejecting");
+      showActionError(err, "An error occurred while rejecting", "reason");
     } finally {
       setLoading(false);
     }

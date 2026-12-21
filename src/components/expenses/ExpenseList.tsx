@@ -68,6 +68,7 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
   const [sortField, setSortField] = useState<keyof Expense>("date");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [viewingReceipt, setViewingReceipt] = useState<{
+    expenseId: string;
     receipts: Receipt[];
     index: number;
   } | null>(null);
@@ -535,6 +536,7 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
                       <button
                         onClick={() =>
                           setViewingReceipt({
+                            expenseId: expense.id,
                             receipts: expense.receipts || [],
                             index: 0,
                           })
@@ -584,6 +586,7 @@ const ExpenseList: React.FC<ExpenseListProps> = ({
       {/* Receipt viewer modal */}
       {viewingReceipt && (
         <ReceiptModal
+          expenseId={viewingReceipt.expenseId}
           receipts={viewingReceipt.receipts}
           initialIndex={viewingReceipt.index}
           onClose={() => setViewingReceipt(null)}

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { authAPI } from "../../services/api";
+import { authAPI, parseApiError, type RegisterData } from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
 import { useCompany } from "../../contexts/CompanyContext";
 import {
@@ -7,8 +7,8 @@ import {
   isValidPhoneNumber,
   PHONE_ERROR_MESSAGE,
 } from "../../utils/phoneValidator";
-import { handleApiError, type RegisterData } from "../../services/api";
 import toast from "react-hot-toast";
+import { FieldError } from "../ui/FieldError";
 
 interface RegisterFormProps {
   onSuccess: (nextStep: "create_company" | "complete") => void;
@@ -31,10 +31,21 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
     invitationToken: "",
   });
   const [loading, setLoading] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
   const [registrationType, setRegistrationType] = useState<"admin" | "manager">(
     "manager",
   );
   const [invitationToken, setInvitationToken] = useState("");
+
+  const handleRegistrationTypeChange = (type: "admin" | "manager") => {
+    setRegistrationType(type);
+    setFieldErrors((previous) => {
+      const next = { ...previous };
+      delete next.registerAsAdmin;
+      return next;
+    });
+  };
 
   // Check URL for invitation token
   React.useEffect(() => {
@@ -49,6 +60,11 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
+    setFieldErrors((previous) => {
+      const next = { ...previous };
+      delete next[name];
+      return next;
+    });
     setFormData({
       ...formData,
       [name]: type === "checkbox" ? checked : value,
@@ -58,19 +74,24 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setFieldErrors({});
+    setError("");
 
     if (
       formData.password.length < 8 ||
       !/[A-Za-z]/.test(formData.password) ||
       !/\d/.test(formData.password)
     ) {
-      toast.error("Password must be at least 8 characters and contain a letter and a digit.");
+      setFieldErrors({
+        password:
+          "Password must be at least 8 characters and contain a letter and a digit.",
+      });
       setLoading(false);
       return;
     }
 
     if (formData.phone && !isValidPhoneNumber(formData.phone)) {
-      toast.error(PHONE_ERROR_MESSAGE);
+      setFieldErrors({ phone: PHONE_ERROR_MESSAGE });
       setLoading(false);
       return;
     }
@@ -97,15 +118,17 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
       if (response.success) {
         const loginResult = await login(formData.email, formData.password);
         if (!loginResult.success) {
-          toast.error(loginResult.message);
+          setError(loginResult.message);
           return;
         }
         await fetchCompany();
         toast.success("Account created successfully!");
         onSuccess(response.nextStep);
       }
-    } catch (err: any) {
-      toast.error(handleApiError(err, "Could not create account."));
+    } catch (err: unknown) {
+      const parsed = parseApiError(err, "Could not create account.");
+      setFieldErrors(parsed.fieldErrors);
+      setError(parsed.message);
     } finally {
       setLoading(false);
     }
@@ -116,6 +139,11 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
       <h2 className="text-2xl font-bold mb-6 text-center text-gray-800 dark:text-white">
         Join ExpenseFlow
       </h2>
+      {error && (
+        <p className="mb-4 text-sm text-red-600" role="alert">
+          {error}
+        </p>
+      )}
 
       {invitationToken ? (
         <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
@@ -123,6 +151,7 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
             🎉 You've been invited to join a company! Please complete your
             registration.
           </p>
+          <FieldError errors={fieldErrors} field="invitationToken" />
         </div>
       ) : (
         <div className="mb-4">
@@ -135,7 +164,7 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
                 type="radio"
                 name="registrationType"
                 checked={registrationType === "admin"}
-                onChange={() => setRegistrationType("admin")}
+                onChange={() => handleRegistrationTypeChange("admin")}
                 className="mr-2"
               />
               <span>Register as Company Admin</span>
@@ -145,12 +174,13 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
                 type="radio"
                 name="registrationType"
                 checked={registrationType === "manager"}
-                onChange={() => setRegistrationType("manager")}
+                onChange={() => handleRegistrationTypeChange("manager")}
                 className="mr-2"
               />
               <span>Register as Manager (via invitation)</span>
             </label>
           </div>
+          <FieldError errors={fieldErrors} field="registerAsAdmin" />
         </div>
       )}
 
@@ -165,6 +195,11 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
             value={invitationToken}
             onChange={(e) => {
               setInvitationToken(e.target.value);
+              setFieldErrors((previous) => {
+                const next = { ...previous };
+                delete next.invitationToken;
+                return next;
+              });
               setFormData((prev) => ({
                 ...prev,
                 invitationToken: e.target.value,
@@ -173,6 +208,7 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white transition-all"
             placeholder="Enter invitation token (if you have one)"
           />
+          <FieldError errors={fieldErrors} field="invitationToken" />
         </div>
       )}
 
@@ -191,6 +227,7 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white transition-all"
               placeholder="First name"
             />
+            <FieldError errors={fieldErrors} field="firstName" />
           </div>
           <div>
             <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">
@@ -205,6 +242,7 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white transition-all"
               placeholder="Last name"
             />
+            <FieldError errors={fieldErrors} field="lastName" />
           </div>
         </div>
 
@@ -225,6 +263,7 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white transition-all"
             placeholder="Enter your email"
           />
+          <FieldError errors={fieldErrors} field="email" />
         </div>
 
         <div className="mb-4">
@@ -247,6 +286,7 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white transition-all"
             placeholder="Create a password"
           />
+          <FieldError errors={fieldErrors} field="password" />
         </div>
 
         <div className="mb-4">
@@ -261,6 +301,7 @@ const RegisterForm: React.FC<RegisterFormProps> = ({
             onChange={handleChange}
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white transition-all"
           />
+          <FieldError errors={fieldErrors} field="phone" />
         </div>
 
         <button

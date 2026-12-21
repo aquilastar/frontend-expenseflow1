@@ -9,7 +9,7 @@ import React, {
   useRef,
   ReactNode,
 } from "react";
-import api from "../services/api";
+import api, { parseApiError } from "../services/api";
 
 // ========== TYPE DEFINITIONS ==========
 
@@ -81,11 +81,13 @@ interface CompanyContextType {
     success: boolean;
     company?: Company;
     error?: string;
+    fieldErrors?: Record<string, string>;
   }>;
   updateCompany: (companyData: UpdateCompanyData) => Promise<{
     success: boolean;
     company?: Company;
     error?: string;
+    fieldErrors?: Record<string, string>;
   }>;
   deleteCompany: () => Promise<{
     success: boolean;
@@ -176,7 +178,12 @@ export const CompanyProvider: React.FC<CompanyProviderProps> = ({
   const createCompany = useCallback(
     async (
       companyData: CreateCompanyData,
-    ): Promise<{ success: boolean; company?: Company; error?: string }> => {
+    ): Promise<{
+      success: boolean;
+      company?: Company;
+      error?: string;
+      fieldErrors?: Record<string, string>;
+    }> => {
       setLoading(true);
       setError(null);
 
@@ -200,12 +207,14 @@ export const CompanyProvider: React.FC<CompanyProviderProps> = ({
         }
       } catch (err: any) {
         console.error("❌ Create company error:", err);
-        const errorMsg =
-          err.response?.data?.error ||
-          err.message ||
-          "Failed to create company";
+        const parsed = parseApiError(err, "Failed to create company");
+        const errorMsg = parsed.message;
         setError(errorMsg);
-        return { success: false, error: errorMsg };
+        return {
+          success: false,
+          error: errorMsg,
+          fieldErrors: parsed.fieldErrors,
+        };
       } finally {
         setLoading(false);
       }
@@ -217,7 +226,12 @@ export const CompanyProvider: React.FC<CompanyProviderProps> = ({
   const updateCompany = useCallback(
     async (
       companyData: UpdateCompanyData,
-    ): Promise<{ success: boolean; company?: Company; error?: string }> => {
+    ): Promise<{
+      success: boolean;
+      company?: Company;
+      error?: string;
+      fieldErrors?: Record<string, string>;
+    }> => {
       if (!company) {
         return { success: false, error: "No company to update" };
       }
@@ -242,12 +256,14 @@ export const CompanyProvider: React.FC<CompanyProviderProps> = ({
         }
       } catch (err: any) {
         console.error("❌ Update company error:", err);
-        const errorMsg =
-          err.response?.data?.error ||
-          err.message ||
-          "Failed to update company";
+        const parsed = parseApiError(err, "Failed to update company");
+        const errorMsg = parsed.message;
         setError(errorMsg);
-        return { success: false, error: errorMsg };
+        return {
+          success: false,
+          error: errorMsg,
+          fieldErrors: parsed.fieldErrors,
+        };
       } finally {
         setLoading(false);
       }

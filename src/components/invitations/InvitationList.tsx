@@ -2,7 +2,8 @@
 import React, { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { usePermissions } from "../../hooks/userPermissions";
-import api from "../../services/api";
+import api, { parseApiError } from "../../services/api";
+import { FieldErrorList } from "../ui/FieldError";
 
 interface Invitation {
   _id: string;
@@ -29,6 +30,9 @@ const InvitationList: React.FC<InvitationListProps> = ({
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionErrors, setActionErrors] = useState<
+    Record<string, { message: string; fieldErrors: Record<string, string> }>
+  >({});
 
   useEffect(() => {
     if (isAdmin()) {
@@ -48,7 +52,7 @@ const InvitationList: React.FC<InvitationListProps> = ({
       }
     } catch (error) {
       console.error("Failed to fetch invitations:", error);
-      setError("An error occurred while loading invitations");
+      setError(parseApiError(error, "Failed to load invitations").message);
     } finally {
       setLoading(false);
     }
@@ -56,22 +60,33 @@ const InvitationList: React.FC<InvitationListProps> = ({
 
   const handleResend = async (invitationId: string) => {
     try {
-      const response = await fetch(`/api/invitations/resend/${invitationId}`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-      const data = await response.json();
+      const response = await api.post(`/invitations/resend/${invitationId}`);
+      const data = response.data;
       if (data.success) {
+        setActionErrors((previous) => {
+          const next = { ...previous };
+          delete next[invitationId];
+          return next;
+        });
         fetchInvitations(); // Refresh list
-        alert("Invitation resent successfully!");
       } else {
-        alert(data.error || "Failed to resend invitation");
+        setActionErrors((previous) => ({
+          ...previous,
+          [invitationId]: {
+            message: data.error || "Failed to resend invitation",
+            fieldErrors: {},
+          },
+        }));
       }
-    } catch (error) {
-      console.error("Failed to resend invitation:", error);
-      alert("An error occurred while resending invitation");
+    } catch (requestError: unknown) {
+      const parsed = parseApiError(requestError, "Failed to resend invitation");
+      setActionErrors((previous) => ({
+        ...previous,
+        [invitationId]: {
+          message: parsed.message,
+          fieldErrors: parsed.fieldErrors,
+        },
+      }));
     }
   };
 
@@ -79,22 +94,28 @@ const InvitationList: React.FC<InvitationListProps> = ({
     if (!confirm("Are you sure you want to revoke this invitation?")) return;
 
     try {
-      const response = await fetch(`/api/invitations/revoke/${invitationId}`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-      const data = await response.json();
+      const response = await api.post(`/invitations/revoke/${invitationId}`);
+      const data = response.data;
       if (data.success) {
         fetchInvitations(); // Refresh list
-        alert("Invitation revoked successfully!");
       } else {
-        alert(data.error || "Failed to revoke invitation");
+        setActionErrors((previous) => ({
+          ...previous,
+          [invitationId]: {
+            message: data.error || "Failed to revoke invitation",
+            fieldErrors: {},
+          },
+        }));
       }
-    } catch (error) {
-      console.error("Failed to revoke invitation:", error);
-      alert("An error occurred while revoking invitation");
+    } catch (requestError: unknown) {
+      const parsed = parseApiError(requestError, "Failed to revoke invitation");
+      setActionErrors((previous) => ({
+        ...previous,
+        [invitationId]: {
+          message: parsed.message,
+          fieldErrors: parsed.fieldErrors,
+        },
+      }));
     }
   };
 
@@ -331,6 +352,14 @@ const InvitationList: React.FC<InvitationListProps> = ({
                       >
                         Resend
                       </button>
+                    )}
+                    {actionErrors[invitation._id] && (
+                      <div className="mt-2 max-w-xs whitespace-normal text-sm text-red-600" role="alert">
+                        <p>{actionErrors[invitation._id].message}</p>
+                        <FieldErrorList
+                          errors={actionErrors[invitation._id].fieldErrors}
+                        />
+                      </div>
                     )}
                   </td>
                 </tr>

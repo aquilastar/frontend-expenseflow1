@@ -1,6 +1,8 @@
 // components/invitations/InviteUserModal.tsx - UPDATED FOR 2-ROLE SYSTEM
 import React, { useState } from "react";
 import { usePermissions } from "../../hooks/userPermissions";
+import api, { parseApiError } from "../../services/api";
+import { FieldError } from "../ui/FieldError";
 
 interface InviteUserModalProps {
   companyId: string;
@@ -10,16 +12,16 @@ interface InviteUserModalProps {
 }
 
 const InviteUserModal: React.FC<InviteUserModalProps> = ({
-  companyId,
+  companyId: _companyId,
   companyName,
   onClose,
   onSuccess,
 }) => {
   const [email, setEmail] = useState("");
-  const [role] = useState("manager"); // Default to "manager" in 2-role system
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const { isAdmin, canInviteManagers } = usePermissions();
 
@@ -54,6 +56,7 @@ const InviteUserModal: React.FC<InviteUserModalProps> = ({
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setFieldErrors({});
 
     // Check permission
     if (!canInviteManagers()) {
@@ -64,29 +67,17 @@ const InviteUserModal: React.FC<InviteUserModalProps> = ({
 
     // Validate email
     if (!email || !email.includes("@")) {
-      setError("Please enter a valid email address");
+      setFieldErrors({ email: "Please enter a valid email address" });
       setLoading(false);
       return;
     }
 
     try {
-      const response = await fetch(
-        `/api/invitations/company/${companyId}/invite`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-          body: JSON.stringify({
-            email,
-            role, // In 2-role system, always "manager"
-            message: message || undefined,
-          }),
-        },
-      );
-
-      const data = await response.json();
+      const response = await api.post("/invitations/send", {
+        email,
+        message: message || undefined,
+      });
+      const data = response.data;
 
       if (data.success) {
         onSuccess();
@@ -94,9 +85,13 @@ const InviteUserModal: React.FC<InviteUserModalProps> = ({
       } else {
         setError(data.error || "Failed to send invitation");
       }
-    } catch (err) {
-      setError("An error occurred. Please try again.");
-      console.error("Invitation error:", err);
+    } catch (requestError: unknown) {
+      const parsed = parseApiError(
+        requestError,
+        "Failed to send invitation. Please try again.",
+      );
+      setFieldErrors(parsed.fieldErrors);
+      setError(parsed.message);
     } finally {
       setLoading(false);
     }
@@ -132,12 +127,20 @@ const InviteUserModal: React.FC<InviteUserModalProps> = ({
               <input
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setFieldErrors((previous) => {
+                    const next = { ...previous };
+                    delete next.email;
+                    return next;
+                  });
+                }}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
                 placeholder="manager@company.com"
                 required
                 disabled={loading}
               />
+              <FieldError errors={fieldErrors} field="email" />
               <p className="text-xs text-gray-500 mt-1">
                 User will be invited as a Manager
               </p>
@@ -173,13 +176,21 @@ const InviteUserModal: React.FC<InviteUserModalProps> = ({
               </label>
               <textarea
                 value={message}
-                onChange={(e) => setMessage(e.target.value)}
+                onChange={(event) => {
+                  setMessage(event.target.value);
+                  setFieldErrors((previous) => {
+                    const next = { ...previous };
+                    delete next.message;
+                    return next;
+                  });
+                }}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
                 placeholder="Add a personal message to the invitation..."
                 rows={3}
                 maxLength={500}
                 disabled={loading}
               />
+              <FieldError errors={fieldErrors} field="message" />
               <div className="text-xs text-gray-500 text-right mt-1">
                 {message.length}/500 characters
               </div>

@@ -23,6 +23,9 @@ const AuditLogsPage = lazy(() => import("./pages/AuditLogsPage"));
 const LandingPage = lazy(() => import("./pages/LandingPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
 const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
+const CompanyDeactivatedPage = lazy(
+  () => import("./pages/CompanyDeactivatedPage"),
+);
 
 
 // ========== ROUTE PROTECTION COMPONENTS ==========
@@ -128,6 +131,10 @@ function AppContent() {
                   {/* ========== PUBLIC ROUTES ========== */}
                   <Route path="/reset-password" element={<ResetPasswordPage />} />
                   <Route path="/verify-email" element={<VerifyEmailPage />} />
+                  <Route
+                    path="/company-deactivated"
+                    element={<CompanyDeactivatedPage />}
+                  />
                   <Route
                     path="/"
                     element={

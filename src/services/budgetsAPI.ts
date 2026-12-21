@@ -10,6 +10,15 @@ export interface Budget {
   startDate: string;
   endDate?: string;
   isActive: boolean;
+  currentSpending: number;
+  remaining: number;
+  percentageUsed: number;
+  status: "on_track" | "warning" | "exceeded" | "inactive";
+  currentPeriod: {
+    type: "monthly" | "quarterly" | "yearly" | "custom";
+    start: string;
+    end: string;
+  };
   name?: string;
   description?: string;
   companyId: string;
@@ -25,7 +34,6 @@ export interface CreateBudgetData {
   endDate?: string;
   name?: string;
   description?: string;
-  companyId: string;
 }
 
 export interface UpdateBudgetData {
@@ -40,25 +48,16 @@ export interface UpdateBudgetData {
 }
 
 // Budget with spending progress
-export interface BudgetWithProgress extends Budget {
-  currentSpending: number;
-  percentageUsed: number;
-  remaining: number;
-  status: "on_track" | "warning" | "exceeded";
-}
+export type BudgetWithProgress = Budget;
 
 export const budgetAPI = {
   // Get all budgets for user
-  getBudgets: async (
-    companyId?: string
-  ): Promise<{
+  getBudgets: async (): Promise<{
     success: boolean;
-    message: string;
     count: number;
     budgets: Budget[];
   }> => {
-    const url = companyId ? `/budgets?companyId=${companyId}` : "/budgets";
-    const response = await api.get(url);
+    const response = await api.get("/budgets");
     return response.data;
   },
 

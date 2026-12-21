@@ -6,6 +6,8 @@ import { companyUsersAPI } from "../../services/companyUsersAPI.ts";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
+import { parseApiError } from "../../services/api";
+import { FieldError } from "../ui/FieldError";
 
 interface AddUserModalProps {
   isOpen: boolean;
@@ -29,6 +31,7 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [successMessage, setSuccessMessage] = useState("");
 
   // Role is fixed to "manager" in 2-role system
@@ -42,12 +45,12 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
     }
 
     if (!formData.email.trim()) {
-      setError("Email is required");
+      setFieldErrors({ email: "Email is required" });
       return;
     }
 
     if (!formData.email.includes("@")) {
-      setError("Please enter a valid email address");
+      setFieldErrors({ email: "Please enter a valid email address" });
       return;
     }
 
@@ -60,6 +63,7 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
     try {
       setLoading(true);
       setError("");
+      setFieldErrors({});
       setSuccessMessage("");
 
       console.log("📨 Inviting user to company:", {
@@ -70,8 +74,6 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
 
       const response = await companyUsersAPI.inviteUser(companyId, {
         email: formData.email.trim(),
-        role: formData.role, // Will always be "manager" in 2-role system
-        department: formData.department.trim() || undefined,
       });
 
       console.log("✅ Invite response:", response);
@@ -91,14 +93,11 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
       } else {
         setError(response.message || "Failed to invite user");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("❌ Invite error:", err);
-      const errorMessage =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        err.message ||
-        "Failed to invite user";
-      setError(errorMessage);
+      const parsed = parseApiError(err, "Failed to invite user");
+      setError(parsed.message);
+      setFieldErrors(parsed.fieldErrors);
     } finally {
       setLoading(false);
     }
@@ -207,6 +206,7 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
                 disabled={loading}
                 className="w-full"
               />
+              <FieldError errors={fieldErrors} field="email" />
               <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                 User will be invited as a Manager
               </p>

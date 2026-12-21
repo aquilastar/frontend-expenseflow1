@@ -151,7 +151,7 @@ const AnalyticsOverview: React.FC<AnalyticsOverviewProps> = ({ data }) => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-gray-900 dark:text-white">
-              {formatCurrency(data.totalSpent || 0)}
+              {formatCurrency(data.totalSpent || 0, company?.currency)}
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               {data.totalExpenses || 0} expenses
@@ -173,7 +173,7 @@ const AnalyticsOverview: React.FC<AnalyticsOverviewProps> = ({ data }) => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-gray-900 dark:text-white">
-              {formatCurrency(data.monthlyAverage || 0)}
+              {formatCurrency(data.monthlyAverage || 0, company?.currency)}
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               Per month average
@@ -195,7 +195,7 @@ const AnalyticsOverview: React.FC<AnalyticsOverviewProps> = ({ data }) => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-gray-900 dark:text-white">
-              {formatCurrency(data.largestExpense || 0)}
+              {formatCurrency(data.largestExpense || 0, company?.currency)}
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               Single transaction
@@ -224,7 +224,7 @@ const AnalyticsOverview: React.FC<AnalyticsOverviewProps> = ({ data }) => {
               {data.topCategory || "N/A"}
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              {formatCurrency(data.topCategoryAmount || 0)}
+              {formatCurrency(data.topCategoryAmount || 0, company?.currency)}
             </p>
             <div className="mt-2 flex items-center text-xs text-purple-600 dark:text-purple-400">
               <span className="mr-1">📈</span>
@@ -246,7 +246,7 @@ const AnalyticsOverview: React.FC<AnalyticsOverviewProps> = ({ data }) => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-gray-900 dark:text-white">
-              {formatCurrency(data.averageExpense || 0)}
+              {formatCurrency(data.averageExpense || 0, company?.currency)}
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               Per transaction average
@@ -318,7 +318,7 @@ const AnalyticsOverview: React.FC<AnalyticsOverviewProps> = ({ data }) => {
             </div>
             <div>
               <div className="text-lg font-bold text-green-600 dark:text-green-400">
-                {formatCurrency(data.monthlyAverage || 0)}
+                {formatCurrency(data.monthlyAverage || 0, company?.currency)}
               </div>
               <div className="text-xs text-gray-500 dark:text-gray-400">
                 Monthly Avg
@@ -326,7 +326,7 @@ const AnalyticsOverview: React.FC<AnalyticsOverviewProps> = ({ data }) => {
             </div>
             <div>
               <div className="text-lg font-bold text-blue-600 dark:text-blue-400">
-                {formatCurrency(data.averageExpense || 0)}
+                {formatCurrency(data.averageExpense || 0, company?.currency)}
               </div>
               <div className="text-xs text-gray-500 dark:text-gray-400">
                 Avg/Expense

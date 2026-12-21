@@ -6,6 +6,8 @@ import {
   DEFAULT_CURRENCY_CODE,
   DEFAULT_CURRENCY_DISPLAY,
 } from "../../utils/constants";
+import { FieldError } from "../ui/FieldError";
+import { parseApiError } from "../../services/api";
 
 const CompanyManagement: React.FC = () => {
   const { company, loading, createCompany, updateCompany } = useCompany();
@@ -19,6 +21,7 @@ const CompanyManagement: React.FC = () => {
   });
   const [formLoading, setFormLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [successMessage, setSuccessMessage] = useState("");
 
   // Only admins can access this page
@@ -45,6 +48,7 @@ const CompanyManagement: React.FC = () => {
     e.preventDefault();
     setFormLoading(true);
     setError("");
+    setFieldErrors({});
     setSuccessMessage("");
 
     try {
@@ -55,6 +59,8 @@ const CompanyManagement: React.FC = () => {
           setSuccessMessage("Company updated successfully!");
         } else {
           setError(result.error || "Failed to update company");
+          setFieldErrors(result.fieldErrors || {});
+          return;
         }
       } else {
         // Create new company
@@ -63,6 +69,8 @@ const CompanyManagement: React.FC = () => {
           setSuccessMessage("Company created successfully!");
         } else {
           setError(result.error || "Failed to create company");
+          setFieldErrors(result.fieldErrors || {});
+          return;
         }
       }
 
@@ -77,8 +85,10 @@ const CompanyManagement: React.FC = () => {
         });
         setSuccessMessage("");
       }, 1500);
-    } catch (err: any) {
-      setError(err.message || "Failed to save company");
+    } catch (err: unknown) {
+      const parsed = parseApiError(err, "Failed to save company");
+      setError(parsed.message);
+      setFieldErrors(parsed.fieldErrors);
     } finally {
       setFormLoading(false);
     }
@@ -94,12 +104,18 @@ const CompanyManagement: React.FC = () => {
     });
     setShowForm(true);
     setError("");
+    setFieldErrors({});
     setSuccessMessage("");
   };
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
+    setFieldErrors((previous) => {
+      const next = { ...previous };
+      delete next[e.target.name];
+      return next;
+    });
     setFormData((prev) => ({
       ...prev,
       [e.target.name]: e.target.value,
@@ -112,6 +128,7 @@ const CompanyManagement: React.FC = () => {
     setEditingCompany(null);
     setFormData({ name: "", industry: "", currency: DEFAULT_CURRENCY_CODE });
     setError("");
+    setFieldErrors({});
     setSuccessMessage("");
   };
 
@@ -208,6 +225,7 @@ const CompanyManagement: React.FC = () => {
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600 transition-all"
                   placeholder="Enter company name"
                 />
+                <FieldError errors={fieldErrors} field="name" />
               </div>
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2">
@@ -222,6 +240,7 @@ const CompanyManagement: React.FC = () => {
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white dark:border-gray-600 transition-all"
                   placeholder="Enter industry"
                 />
+                <FieldError errors={fieldErrors} field="industry" />
               </div>
             </div>
             <div>
@@ -236,6 +255,7 @@ const CompanyManagement: React.FC = () => {
                   (Algerian Dinar)
                 </span>
               </div>
+              <FieldError errors={fieldErrors} field="currency" />
             </div>
             <div className="flex gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
               <button

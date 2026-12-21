@@ -8,6 +8,8 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useCompany } from "../../contexts/CompanyContext";
 import { formatCurrency } from "../../utils/formatCurrency";
+import { parseApiError } from "../../services/api";
+import { FieldError } from "../ui/FieldError";
 import { usePermissions } from "../../hooks/userPermissions";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -80,13 +82,13 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
     category: "Other",
     amount: 0,
     period: "monthly",
-    companyId: company?.id || "",
     name: "",
     description: "",
   });
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // If editing, populate form with existing budget data
   useEffect(() => {
@@ -95,7 +97,6 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
         category: editBudget.category,
         amount: editBudget.amount,
         period: editBudget.period,
-        companyId: company.id,
         name: editBudget.name || "",
         description: editBudget.description || "",
       });
@@ -105,7 +106,6 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
         category: "other",
         amount: 0,
         period: "monthly",
-        companyId: company.id,
         name: "",
         description: "",
       });
@@ -136,21 +136,24 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
     e.preventDefault();
     setLoading(true);
     setError("");
+    setFieldErrors({});
 
     // Validation
     if (!formData.category) {
       setError("Please select a category");
+      setFieldErrors({ category: "Please select a category" });
       setLoading(false);
       return;
     }
 
     if (formData.amount <= 0) {
       setError("Please enter a valid budget amount");
+      setFieldErrors({ amount: "Please enter a valid budget amount" });
       setLoading(false);
       return;
     }
 
-    if (!formData.companyId) {
+    if (!company) {
       setError("No company selected");
       setLoading(false);
       return;
@@ -166,8 +169,10 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
       }
 
       onBudgetCreated(); // Refresh the budget list
-    } catch (err: any) {
-      setError(err.response?.data?.error || "Failed to save budget");
+    } catch (err: unknown) {
+      const parsed = parseApiError(err, "Failed to save budget");
+      setError(parsed.message);
+      setFieldErrors(parsed.fieldErrors);
     } finally {
       setLoading(false);
     }
@@ -307,6 +312,7 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
                 placeholder="e.g., Q1 Marketing Budget, Office Supplies 2024"
                 className="w-full h-11"
               />
+              <FieldError errors={fieldErrors} field="name" />
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 Give your budget a descriptive name for easy identification
               </p>
@@ -367,6 +373,7 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
                     </svg>
                   </div>
                 </div>
+                <FieldError errors={fieldErrors} field="category" />
               </div>
 
               {/* Period */}
@@ -420,6 +427,7 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
                     </svg>
                   </div>
                 </div>
+                <FieldError errors={fieldErrors} field="period" />
               </div>
             </div>
 
@@ -438,7 +446,7 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
               </div>
               <div className="relative">
                 <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 dark:text-gray-400">
-                  $
+                  {company?.currency || ""}
                 </div>
                 <Input
                   type="number"
@@ -453,13 +461,14 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
                   className="w-full h-11 pl-10"
                 />
               </div>
+              <FieldError errors={fieldErrors} field="amount" />
               <div className="flex justify-between items-center">
                 <p className="text-xs text-gray-500 dark:text-gray-400">
                   Total budget for the selected period
                 </p>
                 {formData.amount > 0 && (
                   <p className="text-sm font-medium text-green-600 dark:text-green-400">
-                    {formatCurrency(formData.amount)}
+                    {formatCurrency(formData.amount, company?.currency)}
                   </p>
                 )}
               </div>
@@ -487,6 +496,7 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
                 rows={4}
                 className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:text-white resize-none bg-white dark:bg-gray-800"
               />
+              <FieldError errors={fieldErrors} field="description" />
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 Add details about what this budget covers
               </p>
@@ -573,7 +583,7 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
                   Amount
                 </div>
                 <div className="font-medium text-green-600 dark:text-green-400">
-                  {formatCurrency(formData.amount)}
+                  {formatCurrency(formData.amount, company?.currency)}
                 </div>
               </div>
               <div className="p-4 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">

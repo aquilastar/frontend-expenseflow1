@@ -9,15 +9,52 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { usePermissions } from "../hooks/userPermissions";
+import api, { parseApiError } from "../services/api";
 
 const ExpenseListPage: React.FC = () => {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
   const { canManageExpenses } = usePermissions();
 
   const { company } = useCompany();
+
+  const handleExportCSV = async () => {
+    setExporting(true);
+    setExportError("");
+    try {
+      const response = await api.get("/expenses/export", {
+        params: { format: "csv" },
+        responseType: "blob",
+      });
+      const disposition = response.headers["content-disposition"] as
+        | string
+        | undefined;
+      const blobUrl = URL.createObjectURL(response.data);
+      const downloadLink = document.createElement("a");
+      downloadLink.href = blobUrl;
+      downloadLink.download = getExportFilename(disposition);
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    } catch (requestError) {
+      const parsed = parseApiError(
+        requestError,
+        "Could not export expenses. Please try again.",
+      );
+      setExportError(
+        parsed.status === 429
+          ? `${parsed.message} Try again shortly.`
+          : parsed.message,
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const fetchExpenses = async () => {
     if (!company) {
@@ -84,15 +121,33 @@ const ExpenseListPage: React.FC = () => {
             </span>
           </p>
         </div>
-        {canManageExpenses() && (
+        <div className="flex items-center gap-2">
           <Button
-            onClick={() => setShowForm(!showForm)}
-            className="bg-blue-800 hover:bg-blue-700"
+            variant="outline"
+            onClick={handleExportCSV}
+            disabled={exporting}
           >
-            {showForm ? <>✕ Cancel</> : <>＋ Add Expense</>}
+            {exporting ? "Exporting..." : "Export CSV"}
           </Button>
-        )}
+          {canManageExpenses() && (
+            <Button
+              onClick={() => setShowForm(!showForm)}
+              className="bg-blue-800 hover:bg-blue-700"
+            >
+              {showForm ? <>✕ Cancel</> : <>＋ Add Expense</>}
+            </Button>
+          )}
+        </div>
       </div>
+
+      {exportError && (
+        <div
+          className="rounded border border-red-300 bg-red-50 px-4 py-3 text-red-700"
+          role="alert"
+        >
+          {exportError}
+        </div>
+      )}
 
       {/* Error Display */}
       {error && (
@@ -215,6 +270,20 @@ const ExpenseListPage: React.FC = () => {
       )}
     </div>
   );
+};
+
+const getExportFilename = (contentDisposition?: string): string => {
+  if (!contentDisposition) return "expenses.csv";
+  const encodedName = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+  if (encodedName?.[1]) {
+    try {
+      return decodeURIComponent(encodedName[1].trim().replace(/^"|"$/g, ""));
+    } catch {
+      return "expenses.csv";
+    }
+  }
+  const plainName = contentDisposition.match(/filename="?([^";]+)"?/i);
+  return plainName?.[1] || "expenses.csv";
 };
 
 export default ExpenseListPage;

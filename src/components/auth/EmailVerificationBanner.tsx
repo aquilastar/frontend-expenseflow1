@@ -2,19 +2,22 @@ import { useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useAuth } from "../../contexts/AuthContext";
-import { authAPI, handleApiError } from "../../services/api";
+import { authAPI, parseApiError } from "../../services/api";
+import { FieldErrorList } from "../ui/FieldError";
 
 const EmailVerificationBanner = () => {
   const { user, refreshProfile } = useAuth();
   const [dismissed, setDismissed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   if (user?.emailVerified !== false || dismissed) return null;
 
   const resendVerification = async () => {
     setLoading(true);
     setError("");
+    setFieldErrors({});
     try {
       const response = await authAPI.resendVerification();
       toast.success(response.message || "Verification email sent.");
@@ -28,7 +31,9 @@ const EmailVerificationBanner = () => {
           axios.isAxiosError(requestError) && requestError.response?.status === 429
             ? "Too many requests. Please try again later."
             : "Could not resend the verification email.";
-        setError(handleApiError(requestError, fallback));
+        const parsed = parseApiError(requestError, fallback);
+        setError(parsed.message);
+        setFieldErrors(parsed.fieldErrors);
       }
     } finally {
       setLoading(false);
@@ -43,6 +48,7 @@ const EmailVerificationBanner = () => {
       <div>
         <p className="text-sm font-medium">Your email address is not verified.</p>
         {error && <p className="mt-1 text-sm text-red-600" role="alert">{error}</p>}
+        <FieldErrorList errors={fieldErrors} />
       </div>
       <div className="flex items-center gap-3">
         <button
